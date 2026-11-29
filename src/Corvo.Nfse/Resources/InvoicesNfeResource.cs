@@ -86,10 +86,11 @@ public sealed partial class InvoicesResource
 
     /// <summary>
     /// Estimates the taxes of an NF-e or NFC-e (<c>POST /v1/invoices/calculate</c> with <c>type: "nfe"</c> or
-    /// <c>"nfce"</c>). Same answer as the NFS-e overload; <c>Warnings</c> are <c>{ code, message }</c>.
+    /// <c>"nfce"</c>). The answer is a <see cref="ProductCalculation"/>
+    /// (items, totals, warnings), not the NFS-e calculation.
     /// </summary>
-    public Task<Result<InvoiceCalculation>> CalculateAsync(ProductCalculateParams parameters, CancellationToken ct = default)
-        => _http.RequestAsync<InvoiceCalculation>(HttpMethod.Post, "/invoices/calculate", body: parameters, ct: ct);
+    public Task<Result<ProductCalculation>> CalculateAsync(ProductCalculateParams parameters, CancellationToken ct = default)
+        => _http.RequestAsync<ProductCalculation>(HttpMethod.Post, "/invoices/calculate", body: parameters, ct: ct);
 
     /// <summary>
     /// Fetches any invoice by id (<c>GET /v1/invoices/{id}</c>) as an <see cref="InvoiceDocument"/>: the
@@ -102,7 +103,8 @@ public sealed partial class InvoicesResource
 
     /// <summary>
     /// Fetches an invoice by your own reference (<c>GET /v1/invoices/external/{externalId}</c>), exact match, for
-    /// any type. <c>404</c> when none; <c>409 EXTERNAL_ID_AMBIGUOUS</c> when the same reference is on more than one note.
+    /// any type. <c>404</c> when none; <c>409 EXTERNAL_ID_AMBIGUOUS</c> when the same reference is on more than one note
+    /// (then <c>Error.Matches</c> lists them: id, type, status, createdAt).
     /// </summary>
     public async Task<Result<InvoiceDocument>> GetByExternalIdAsync(string externalId, CancellationToken ct = default)
         => ToDocument(await _http

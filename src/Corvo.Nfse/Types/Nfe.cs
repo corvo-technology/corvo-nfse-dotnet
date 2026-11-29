@@ -321,6 +321,62 @@ public sealed record NfeCreateResult
 /// <summary>A warning of a calculation or validation: <c>{ code, message }</c>.</summary>
 public sealed record NfeWarning(string Code, string Message);
 
+/// <summary>The Simples ICMS group of a calculated item. <c>PCredSN</c> and <c>VCredICMSSN</c> come with CSOSN 101.</summary>
+public sealed record ProductIcmsSn
+{
+    public string Csosn { get; init; } = string.Empty;
+    public string? PCredSN { get; init; }
+    public string? VCredICMSSN { get; init; }
+}
+
+/// <summary>The approximate taxes of an item (Lei 12.741/2012), from the IBPT table.</summary>
+public sealed record ApproximateTaxes
+{
+    public string Federal { get; init; } = string.Empty;
+    public string State { get; init; } = string.Empty;
+    public string Municipal { get; init; } = string.Empty;
+    public string Total { get; init; } = string.Empty;
+    public string Percent { get; init; } = string.Empty;
+    public string Source { get; init; } = string.Empty;
+    public string Version { get; init; } = string.Empty;
+}
+
+/// <summary>One item of a <see cref="ProductCalculation"/>. Amounts are decimal strings.</summary>
+public sealed record ProductCalculationItem
+{
+    public int NItem { get; init; }
+    public string VProd { get; init; } = string.Empty;
+    public string? VTotTrib { get; init; }
+    public ProductIcmsSn? IcmsSn { get; init; }
+    public ApproximateTaxes? ApproximateTaxes { get; init; }
+
+    /// <summary>The IBS/CBS group; <c>null</c> while the note does not require it.</summary>
+    public JsonElement? IbsCbs { get; init; }
+
+    public IReadOnlyList<NfeWarning> Warnings { get; init; } = Array.Empty<NfeWarning>();
+}
+
+/// <summary>The totals of a <see cref="ProductCalculation"/>.</summary>
+public sealed record ProductCalculationTotals
+{
+    public string VProd { get; init; } = string.Empty;
+    public string? VTotTrib { get; init; }
+    public string? VTotTribPercent { get; init; }
+    public string? VCredICMSSN { get; init; }
+    public JsonElement? IbsCbs { get; init; }
+}
+
+/// <summary>
+/// The tax preview of an NF-e or NFC-e (<c>POST /v1/invoices/calculate</c> with <c>type</c> <c>nfe</c> or
+/// <c>nfce</c>). It is not the NFS-e <see cref="InvoiceCalculation"/>.
+/// </summary>
+public sealed record ProductCalculation
+{
+    public IReadOnlyList<ProductCalculationItem> Items { get; init; } = Array.Empty<ProductCalculationItem>();
+    public ProductCalculationTotals Totals { get; init; } = new();
+    public IReadOnlyList<NfeWarning> Warnings { get; init; } = Array.Empty<NfeWarning>();
+}
+
 /// <summary>Why an NF-e last failed.</summary>
 public sealed record NfeError
 {

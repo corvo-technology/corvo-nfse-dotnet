@@ -9,6 +9,16 @@ namespace Corvo.Nfse;
 public sealed record CorvoErrorDetail(string Field, string Code, string Message);
 
 /// <summary>
+/// One note that shares the reference of a <c>GetByExternalIdAsync</c> call answered with
+/// <c>409 EXTERNAL_ID_AMBIGUOUS</c>.
+/// </summary>
+/// <param name="Id">The note id.</param>
+/// <param name="Type"><c>nfse</c>, <c>nfe</c> or <c>nfce</c>.</param>
+/// <param name="Status">The note status.</param>
+/// <param name="CreatedAt">When the note was created (ISO 8601).</param>
+public sealed record CorvoExternalIdMatch(string Id, string Type, string Status, string CreatedAt);
+
+/// <summary>
 /// The typed error carried by <see cref="Result{T}.Error"/>. Every API, network, or timeout
 /// failure is surfaced as this value instead of an exception.
 /// </summary>
@@ -21,13 +31,17 @@ public sealed record CorvoErrorDetail(string Field, string Code, string Message)
 /// <param name="Details">Field-level details for body validation errors, when present.</param>
 /// <param name="RequestId">Request id from the body or the <c>X-Request-Id</c> header.</param>
 /// <param name="RetryAfter">Seconds to wait before retrying (429), when the server said so.</param>
+/// <param name="Matches">
+/// The notes that share the reference, on <c>409 EXTERNAL_ID_AMBIGUOUS</c>; <c>null</c> on any other error.
+/// </param>
 public sealed record CorvoApiError(
     int Status,
     string Code,
     string Message,
     IReadOnlyList<CorvoErrorDetail>? Details = null,
     string? RequestId = null,
-    int? RetryAfter = null)
+    int? RetryAfter = null,
+    IReadOnlyList<CorvoExternalIdMatch>? Matches = null)
 {
     /// <summary>True when the request never reached the API (DNS, connection, TLS, ...).</summary>
     public bool IsNetworkError => Status == 0 && Code == "network_error";

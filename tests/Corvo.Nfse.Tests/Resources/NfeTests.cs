@@ -161,7 +161,7 @@ public class NfeTests
     public async Task Calculate_accepts_an_nfe_body()
     {
         var handler = TestHandler.RespondJson(
-            """{"data":{"preEmission":true,"status":"ready","taxes":{},"withholdings":{},"warnings":[{"code":"W1","message":"m"}],"pendingFields":[],"trace":{}}}""");
+            """{"data":{"items":[{"nItem":1,"vProd":"10.00","vTotTrib":"1.50","icmsSn":{"csosn":"101","pCredSN":"1.25","vCredICMSSN":"0.12"},"approximateTaxes":null,"ibsCbs":null,"warnings":[{"code":"W2","message":"item"}]}],"totals":{"vProd":"10.00","vTotTrib":"1.50","vTotTribPercent":"15.00","vCredICMSSN":"0.12","ibsCbs":null},"warnings":[{"code":"W1","message":"m"}]}}""");
         using var client = TestClient.Create(handler);
 
         var result = await client.Invoices.CalculateAsync(new ProductCalculateParams
@@ -172,7 +172,14 @@ public class NfeTests
         });
 
         Assert.Null(result.Error);
-        Assert.Equal("ready", result.Data!.Status);
+        var calc = result.Data!;
+        Assert.Equal(1, calc.Items[0].NItem);
+        Assert.Equal("101", calc.Items[0].IcmsSn!.Csosn);
+        Assert.Equal("1.25", calc.Items[0].IcmsSn!.PCredSN);
+        Assert.Null(calc.Items[0].ApproximateTaxes);
+        Assert.Equal("W2", calc.Items[0].Warnings[0].Code);
+        Assert.Equal("15.00", calc.Totals.VTotTribPercent);
+        Assert.Equal("W1", calc.Warnings[0].Code);
         Assert.Equal(
             """{"type":"nfe","companyId":"cmp_1","items":[{"ncm":"61091000","cfop":"5102","quantity":1,"unitPrice":10}]}""",
             handler.Requests[0].Body);
@@ -214,13 +221,20 @@ public class NfeTests
         Assert.Equal("nfe_1", found.Data!.Nfe!.Id);
 
         var ambiguous = TestHandler.RespondJson(
-            """{"code":"ERROR_EXTERNAL_ID_AMBIGUOUS","message":"two notes","statusCode":409}""", HttpStatusCode.Conflict);
+            """{"code":"EXTERNAL_ID_AMBIGUOUS","message":"two notes","statusCode":409,"details":[{"id":"nfe_1","type":"nfe","status":"homologada","createdAt":"2026-11-01T10:00:00.000Z"},{"id":"inv_2","type":"nfse","status":"authorized","createdAt":"2026-11-02T10:00:00.000Z"}]}""", HttpStatusCode.Conflict);
         using var other = TestClient.Create(ambiguous);
 
         var conflict = await other.Invoices.GetByExternalIdAsync("PED-1");
 
         Assert.Equal(409, conflict.Error!.Status);
-        Assert.Equal("ERROR_EXTERNAL_ID_AMBIGUOUS", conflict.Error.Code);
+        Assert.Equal("EXTERNAL_ID_AMBIGUOUS", conflict.Error.Code);
+        Assert.Null(conflict.Error.Details);
+        Assert.Equal(
+            [
+                new CorvoExternalIdMatch("nfe_1", "nfe", "homologada", "2026-11-01T10:00:00.000Z"),
+                new CorvoExternalIdMatch("inv_2", "nfse", "authorized", "2026-11-02T10:00:00.000Z"),
+            ],
+            conflict.Error.Matches);
     }
 
     [Fact]

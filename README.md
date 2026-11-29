@@ -209,7 +209,7 @@ var note = doc.Data!.Nfe!; // note.Status, note.AccessKey, note.Number, note.Tot
 await client.Invoices.CancelNfeAsync(note.Id, "Pedido cancelado pelo cliente antes da entrega");
 await client.Invoices.CorrectAsync(note.Id, "Corrigir o endereco de entrega para Rua das Flores, 20");
 
-// Look a note up by your own reference (exact match; 404, or 409 EXTERNAL_ID_AMBIGUOUS).
+// Look a note up by your own reference (exact match; 404, or 409 EXTERNAL_ID_AMBIGUOUS with Error.Matches: id, type, status, createdAt).
 var byRef = await client.Invoices.GetByExternalIdAsync("ORDER-1001");
 ```
 

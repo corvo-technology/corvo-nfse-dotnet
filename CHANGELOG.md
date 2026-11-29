@@ -4,6 +4,10 @@
 
 SDK for the API contract 0.4.0 (111 operations, vendored at `spec/openapi.json`). Additive: no public method was removed or changed.
 
+### Final contract
+
+The vendored `spec/openapi.json` is the final 0.4.0 contract. `Invoices.CalculateAsync(ProductCalculateParams)` now returns a typed `ProductCalculation` (items with `IcmsSn`, `ApproximateTaxes`, `IbsCbs` and `Warnings`; totals; warnings), no longer the NFS-e `InvoiceCalculation`. On `GetByExternalIdAsync`, a `409 EXTERNAL_ID_AMBIGUOUS` fills `Error.Matches` with the notes that share the reference (`Id`, `Type`, `Status`, `CreatedAt`); `Error.Details` stays for field-level problems.
+
 ### Added
 
 - **NF-e (model 55) and NFC-e (model 65)** on `/v1/invoices`: `Invoices.CreateNfeAsync`, `CreateNfceAsync` (the idempotency key is required), `ValidateAsync` (dry-run, optional preview XML), `CalculateAsync(ProductCalculateParams)`, `GetDocumentAsync` and `GetByExternalIdAsync` (an `InvoiceDocument` told apart by `Type`), `ListNfeAsync`/`IterateNfeAsync`, `ListAllAsync`/`IterateAllAsync`, `NfeEventsAsync`, `CancelNfeAsync`, `CorrectAsync` (correction letter, NF-e only), `DiscardAsync`, `SyncAsync`, `ResubmitAsync`, `CreateInutilizationAsync`, `ListInutilizationsAsync`, `NumberGapsAsync`.
