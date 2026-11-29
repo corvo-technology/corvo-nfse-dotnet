@@ -32,6 +32,9 @@ public sealed record Schedule
     /// <summary><c>once</c> or <c>recurring</c>.</summary>
     public string Kind { get; init; } = string.Empty;
 
+    /// <summary><c>nfse</c> or <c>nfe</c>: what each run issues.</summary>
+    public string Type { get; init; } = DocumentTypes.Nfse;
+
     /// <summary><c>WEEKLY</c>, <c>BIWEEKLY</c> or <c>MONTHLY</c>; null for <c>once</c>.</summary>
     public string? Frequency { get; init; }
 
@@ -105,6 +108,10 @@ public sealed record ScheduleListParams
     public string? Status { get; init; }
 
     public string? CompanyId { get; init; }
+
+    /// <summary><c>nfse</c> or <c>nfe</c>.</summary>
+    public string? Type { get; init; }
+
     public int? Limit { get; init; }
     public string? Cursor { get; init; }
 }

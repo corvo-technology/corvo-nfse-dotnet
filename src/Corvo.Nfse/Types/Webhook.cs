@@ -18,10 +18,42 @@ public static class WebhookEvents
     public const string InvoiceCancellationRejected = "nfse.invoice.cancellation_rejected";
     public const string InvoiceTakerRejected = "nfse.invoice.taker_rejected";
 
+    public const string NfeAuthorized = "nfe.document.authorized";
+    public const string NfeRejected = "nfe.document.rejected";
+    public const string NfeDenied = "nfe.document.denied";
+    public const string NfeFailed = "nfe.document.failed";
+    public const string NfeReconciliationRequired = "nfe.document.reconciliation_required";
+    public const string NfeManualReview = "nfe.document.manual_review";
+    public const string NfeDocumentsReady = "nfe.document.documents_ready";
+    public const string NfeEmailSent = "nfe.document.email_sent";
+    public const string NfeEmailFailed = "nfe.document.email_failed";
+    public const string NfeCancelled = "nfe.document.cancelled";
+    public const string NfeCancellationRejected = "nfe.document.cancellation_rejected";
+    public const string NfeCorrected = "nfe.document.corrected";
+    public const string NfeInutilizationCompleted = "nfe.inutilization.completed";
+    public const string NfeInutilizationRejected = "nfe.inutilization.rejected";
+    public const string NfeContingencyEntered = "nfe.contingency.entered";
+    public const string NfeContingencyExited = "nfe.contingency.exited";
+
+    public const string NfceAuthorized = "nfce.document.authorized";
+    public const string NfceRejected = "nfce.document.rejected";
+    public const string NfceDenied = "nfce.document.denied";
+    public const string NfceFailed = "nfce.document.failed";
+    public const string NfceReconciliationRequired = "nfce.document.reconciliation_required";
+    public const string NfceManualReview = "nfce.document.manual_review";
+    public const string NfceDocumentsReady = "nfce.document.documents_ready";
+    public const string NfceEmailSent = "nfce.document.email_sent";
+    public const string NfceEmailFailed = "nfce.document.email_failed";
+    public const string NfceCancelled = "nfce.document.cancelled";
+    public const string NfceCancellationRejected = "nfce.document.cancellation_rejected";
+    public const string NfceInutilizationCompleted = "nfce.inutilization.completed";
+    public const string NfceInutilizationRejected = "nfce.inutilization.rejected";
+    public const string NfceContingencyDeadlineNear = "nfce.contingency.deadline_near";
+
     /// <summary>Only sent by <c>Webhooks.TestAsync</c>; it cannot be subscribed.</summary>
     public const string WebhookTest = "webhook.test";
 
-    /// <summary>All twelve subscribable events.</summary>
+    /// <summary>The twelve NFS-e events. See <see cref="Nfe"/>, <see cref="Nfce"/> and <see cref="AllEvents"/> for the rest.</summary>
     public static IReadOnlyList<string> All { get; } = new[]
     {
         InvoiceAuthorized,
@@ -37,6 +69,49 @@ public static class WebhookEvents
         InvoiceCancellationRejected,
         InvoiceTakerRejected,
     };
+
+    /// <summary>The NF-e events (<c>nfe.*</c>), including the correction letter, the inutilization and the contingency.</summary>
+    public static IReadOnlyList<string> Nfe { get; } = new[]
+    {
+        NfeAuthorized,
+        NfeRejected,
+        NfeDenied,
+        NfeFailed,
+        NfeReconciliationRequired,
+        NfeManualReview,
+        NfeDocumentsReady,
+        NfeEmailSent,
+        NfeEmailFailed,
+        NfeCancelled,
+        NfeCancellationRejected,
+        NfeCorrected,
+        NfeInutilizationCompleted,
+        NfeInutilizationRejected,
+        NfeContingencyEntered,
+        NfeContingencyExited,
+    };
+
+    /// <summary>The NFC-e events (<c>nfce.*</c>), including the inutilization and the contingency deadline.</summary>
+    public static IReadOnlyList<string> Nfce { get; } = new[]
+    {
+        NfceAuthorized,
+        NfceRejected,
+        NfceDenied,
+        NfceFailed,
+        NfceReconciliationRequired,
+        NfceManualReview,
+        NfceDocumentsReady,
+        NfceEmailSent,
+        NfceEmailFailed,
+        NfceCancelled,
+        NfceCancellationRejected,
+        NfceInutilizationCompleted,
+        NfceInutilizationRejected,
+        NfceContingencyDeadlineNear,
+    };
+
+    /// <summary>Every subscribable event: NFS-e, NF-e and NFC-e (42).</summary>
+    public static IReadOnlyList<string> AllEvents { get; } = All.Concat(Nfe).Concat(Nfce).ToArray();
 }
 
 /// <summary>A webhook subscription.</summary>
@@ -101,6 +176,13 @@ public sealed record WebhookDelivery
     public string TenantId { get; init; } = string.Empty;
     public string WebhookConfigId { get; init; } = string.Empty;
     public string EventType { get; init; } = string.Empty;
+
+    /// <summary>The NFS-e the event is about; absent for NF-e events (see <see cref="DocumentId"/>).</summary>
+    public string? InvoiceId { get; init; }
+
+    /// <summary>The NF-e or NFC-e the event is about (<c>nfe.*</c> / <c>nfce.*</c> events).</summary>
+    public string? DocumentId { get; init; }
+
     public string Environment { get; init; } = string.Empty;
     public string Url { get; init; } = string.Empty;
     public IReadOnlyDictionary<string, JsonElement> Payload { get; init; } = new Dictionary<string, JsonElement>();
@@ -130,6 +212,19 @@ public sealed record WebhookDeliveryListParams
 {
     public int? Hours { get; init; }
     public string? Environment { get; init; }
+
+    /// <summary>Only the deliveries of this NFS-e.</summary>
+    public string? InvoiceId { get; init; }
+
+    /// <summary>Only the deliveries of this NF-e or NFC-e.</summary>
+    public string? DocumentId { get; init; }
+
+    /// <summary>Only this event type, for example <c>nfe.document.authorized</c>.</summary>
+    public string? EventType { get; init; }
+
+    /// <summary><c>pending</c>, <c>sent</c>, <c>delayed</c>, <c>failed</c> or <c>manual_retry</c>.</summary>
+    public string? Status { get; init; }
+
     public int? Limit { get; init; }
     public string? Cursor { get; init; }
 }

@@ -15,7 +15,7 @@
 
   <PropertyGroup>
     <PackageId>Corvo.Nfse</PackageId>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Authors>Corvo Technology</Authors>
     <Company>Corvo Technology</Company>
     <Product>Corvo NFS-e SDK</Product>

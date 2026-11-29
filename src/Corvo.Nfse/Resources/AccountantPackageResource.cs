@@ -72,7 +72,7 @@ public sealed class InvoicePackageResource
             ct: ct);
 }
 
-/// <summary>The DPS numbering of a company: get, set.</summary>
+/// <summary>The DPS numbering of a company: get, set, check, confirm.</summary>
 public sealed class DpsSequenceResource
 {
     private readonly HttpTransport _http;
@@ -92,6 +92,24 @@ public sealed class DpsSequenceResource
             HttpMethod.Put,
             Path(companyId),
             body: new JsonObject { ["lastNumber"] = lastNumber },
+            ct: ct);
+
+    /// <summary>
+    /// Asks the government which DPS numbers are already used (<c>POST /v1/companies/{id}/dps-sequence/check</c>).
+    /// <c>503</c> when the government does not answer.
+    /// </summary>
+    public Task<Result<DpsNumberingCheck>> CheckAsync(string companyId, CancellationToken ct = default)
+        => _http.RequestAsync<DpsNumberingCheck>(HttpMethod.Post, Path(companyId) + "/check", ct: ct);
+
+    /// <summary>
+    /// Confirms the numbering (<c>POST /v1/companies/{id}/dps-sequence/confirm</c>), optionally continuing from
+    /// <paramref name="lastNumber"/>; without it the number found by <see cref="CheckAsync"/> is used.
+    /// </summary>
+    public Task<Result<DpsSequence>> ConfirmAsync(string companyId, long? lastNumber = null, CancellationToken ct = default)
+        => _http.RequestAsync<DpsSequence>(
+            HttpMethod.Post,
+            Path(companyId) + "/confirm",
+            body: lastNumber is null ? null : new JsonObject { ["lastNumber"] = lastNumber },
             ct: ct);
 
     private static string Path(string companyId) => $"/companies/{Uri.EscapeDataString(companyId)}/dps-sequence";

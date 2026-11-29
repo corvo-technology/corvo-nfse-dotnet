@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0
+
+SDK for the API contract 0.4.0 (111 operations, vendored at `spec/openapi.json`). Additive: no public method was removed or changed.
+
+### Added
+
+- **NF-e (model 55) and NFC-e (model 65)** on `/v1/invoices`: `Invoices.CreateNfeAsync`, `CreateNfceAsync` (the idempotency key is required), `ValidateAsync` (dry-run, optional preview XML), `CalculateAsync(ProductCalculateParams)`, `GetDocumentAsync` and `GetByExternalIdAsync` (an `InvoiceDocument` told apart by `Type`), `ListNfeAsync`/`IterateNfeAsync`, `ListAllAsync`/`IterateAllAsync`, `NfeEventsAsync`, `CancelNfeAsync`, `CorrectAsync` (correction letter, NF-e only), `DiscardAsync`, `SyncAsync`, `ResubmitAsync`, `CreateInutilizationAsync`, `ListInutilizationsAsync`, `NumberGapsAsync`.
+- Typed models: `NfeCreateParams`, `NfceCreateParams`, `NfeItem` (NCM, CFOP, discount, freight, insurance, other), `NfeItemTax` (CSOSN, `PCredSN`), `NfeRecipient`/`NfceRecipient`, `NfePayment` (`TPag`, `Card`), `Nfe` (totals, events, last error), `NfeAccepted`, `NfeValidation`, `NfeEvent`, `NfeInutilization`, `NfeNumberGap`, `InvoiceSummary`. NF-e scheduling comes back as a `Schedule` with `Type == "nfe"`.
+- `Companies.GetNfeSettingsAsync` and `UpdateNfeSettingsAsync` (IE, CRT, series, defaults, readiness).
+- `DpsSequence.CheckAsync` and `ConfirmAsync` (check the DPS numbering with the government).
+- `IntegrationOperations.ListPendingAsync`, `GetAsync`, `ResolveAsync` and `IgnoreAsync`.
+- Webhooks: `WebhookEvents.Nfe`, `WebhookEvents.Nfce` and `AllEvents` (42 events); `WebhookDelivery.DocumentId` and the `InvoiceId`, `DocumentId`, `EventType` and `Status` filters of the delivery list.
+- Product favorites (`Kind`, `Code`, `Gtin`, `Ncm`, `Cest`, `Cfop`, `Unit`, `UnitPrice`, `Csosn`, `Origin`) and saved customers with `StateRegistration`, `IndIeDest` and `Address`.
+- `Invoices.SendEmailAsync(id, InvoiceEmailParams)` with `RegenerateLink`; `InvoiceListParams.Origin`; `Schedule.Type` and the `ScheduleListParams.Type` filter; `CnpjProfile.Cnae`, `SecondaryCnaes`, `SuggestedServiceCode`; `PortalStatus.Authorities` and `Connection`; `Invoice.Type`; `IntegrationProvider.WebhookEvents` and the new credential field options.
+
+### Notes
+
+- `Invoices.GetAsync` and `ListAsync` still answer an NFS-e. For an NF-e or NFC-e use `GetDocumentAsync`, `ListNfeAsync` or `ListAllAsync`.
+- `InvoiceOverview.RecentInvoices` can now hold an NF-e or NFC-e: it appears as an `Invoice` with `Type` `nfe`/`nfce` and only the fields the overview carries.
+- `WebhookEvents.All` is still the twelve NFS-e events; `AllEvents` has all 42.
+- `ServiceFavoriteCreateParams.Label` and `ServiceCode` are now optional (a product favorite has no service code).
+
 ## 0.3.0
 
 SDK for the API contract 0.3.0 (94 operations, vendored at `spec/openapi.json`; also at <https://corvo.tech/openapi.json>).

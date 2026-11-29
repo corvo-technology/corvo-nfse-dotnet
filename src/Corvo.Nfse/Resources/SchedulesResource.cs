@@ -60,6 +60,7 @@ public sealed class SchedulesResource
         return HttpTransport.Query(
             ("status", parameters.Status),
             ("companyId", parameters.CompanyId),
+            ("type", parameters.Type),
             ("limit", parameters.Limit),
             ("cursor", parameters.Cursor));
     }

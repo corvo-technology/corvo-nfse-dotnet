@@ -286,6 +286,9 @@ public sealed record InvoiceListParams
     /// <summary>CPF or CNPJ of the customer (digits).</summary>
     public string? CustomerTaxId { get; init; }
 
+    /// <summary>Where the invoice came from: <c>dashboard</c>, <c>api</c>, <c>integration</c>, <c>schedule</c> or <c>import</c>.</summary>
+    public string? Origin { get; init; }
+
     public int? Limit { get; init; }
     public string? Cursor { get; init; }
 }
@@ -340,10 +343,28 @@ public sealed record InvoiceEvent
     public string CreatedAt { get; init; } = string.Empty;
 }
 
-/// <summary>An NFS-e invoice.</summary>
+/// <summary>The body of <c>POST /v1/invoices/{id}/email</c>.</summary>
+public sealed record InvoiceEmailParams
+{
+    /// <summary>Send it to this address instead of the customer's.</summary>
+    public string? Email { get; init; }
+
+    /// <summary>Make a new download link for the documents.</summary>
+    public bool? RegenerateLink { get; init; }
+}
+
+/// <summary>
+/// An NFS-e invoice. In <see cref="InvoiceOverview.RecentInvoices"/> an NF-e or NFC-e also appears with
+/// <see cref="Type"/> <c>nfe</c>/<c>nfce</c> and only the fields the overview carries (id, company, status, amount, externalId,
+/// accessKey, dates).
+/// </summary>
 public sealed record Invoice
 {
     public string Id { get; init; } = string.Empty;
+
+    /// <summary><c>nfse</c> for an NFS-e (<see cref="DocumentTypes"/>).</summary>
+    public string Type { get; init; } = DocumentTypes.Nfse;
+
     public string CompanyId { get; init; } = string.Empty;
     public string TenantId { get; init; } = string.Empty;
     public string Environment { get; init; } = string.Empty;
@@ -473,7 +494,7 @@ public sealed record InvoiceReviewItem
     /// <summary><c>accepted</c> or <c>skipped</c>.</summary>
     public string Outcome { get; init; } = string.Empty;
 
-    /// <summary>When skipped: <c>not_found</c>, <c>not_in_manual_review</c> or <c>changed</c>.</summary>
+    /// <summary>When skipped: <c>not_found</c>, <c>not_in_manual_review</c>, <c>changed</c> or <c>dps_used_by_other_nfse</c>.</summary>
     public string? Reason { get; init; }
 }
 
@@ -520,6 +541,42 @@ public sealed record PortalStatus
     public string Environment { get; init; } = string.Empty;
     public string? RetryAt { get; init; }
     public string? Since { get; init; }
+
+    /// <summary>The state of each authority of the portal.</summary>
+    public IReadOnlyList<PortalAuthorityStatus> Authorities { get; init; } = Array.Empty<PortalAuthorityStatus>();
+
+    /// <summary>Whether the problem is on the portal or on our side of the connection.</summary>
+    public PortalConnection? Connection { get; init; }
+}
+
+/// <summary>One authority of the national portal.</summary>
+public sealed record PortalAuthorityStatus
+{
+    public string Authority { get; init; } = string.Empty;
+    public bool Available { get; init; }
+    public string? RetryAt { get; init; }
+    public string? Since { get; init; }
+}
+
+/// <summary>The connection to the national portal.</summary>
+public sealed record PortalConnection
+{
+    /// <summary><c>ok</c>, <c>portal_down</c>, <c>gov_unreachable_from_us</c>, <c>no_internet</c> or <c>emission_failures</c>.</summary>
+    public string State { get; init; } = string.Empty;
+
+    /// <summary>True when the problem is on our side.</summary>
+    public bool OurSide { get; init; }
+
+    public string? Since { get; init; }
+    public IReadOnlyList<PortalConnectionAuthority> Authorities { get; init; } = Array.Empty<PortalConnectionAuthority>();
+}
+
+/// <summary>Whether one authority could be reached.</summary>
+public sealed record PortalConnectionAuthority
+{
+    public string Authority { get; init; } = string.Empty;
+    public bool Reachable { get; init; }
+    public string CheckedAt { get; init; } = string.Empty;
 }
 
 /// <summary>Email settings snapshot embedded in an invoice.</summary>

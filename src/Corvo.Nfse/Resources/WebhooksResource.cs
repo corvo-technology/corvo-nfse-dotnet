@@ -82,6 +82,10 @@ public sealed class DeliveriesResource
         return HttpTransport.Query(
             ("hours", parameters.Hours),
             ("environment", parameters.Environment),
+            ("invoice_id", parameters.InvoiceId),
+            ("document_id", parameters.DocumentId),
+            ("event_type", parameters.EventType),
+            ("status", parameters.Status),
             ("limit", parameters.Limit),
             ("cursor", parameters.Cursor));
     }

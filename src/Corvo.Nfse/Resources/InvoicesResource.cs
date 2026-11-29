@@ -6,9 +6,11 @@ namespace Corvo.Nfse;
 
 /// <summary>
 /// Invoices: create (idempotent), createBatch, calculate, get, list, iterate, events, pdf, xml,
-/// downloadUrl, sendEmail (idempotent), cancel, substitute (idempotent), overview, review.
+/// downloadUrl, sendEmail (idempotent), cancel, substitute (idempotent), overview, review; for NF-e and NFC-e (see the
+/// <c>*Nfe*</c> and <c>ValidateAsync</c> methods): create, validate, get by type or externalId, list, cancel, correct, discard, sync,
+/// resubmit, inutilize, number gaps.
 /// </summary>
-public sealed class InvoicesResource
+public sealed partial class InvoicesResource
 {
     private readonly HttpTransport _http;
 
@@ -122,6 +124,7 @@ public sealed class InvoicesResource
                 ("to", parameters.To),
                 ("externalId", parameters.ExternalId),
                 ("customerTaxId", parameters.CustomerTaxId),
+                ("origin", parameters.Origin),
                 ("limit", parameters.Limit),
                 ("cursor", parameters.Cursor)),
             HttpTransport.MapPlain<Invoice>(),
@@ -141,6 +144,7 @@ public sealed class InvoicesResource
                 ("to", parameters.To),
                 ("externalId", parameters.ExternalId),
                 ("customerTaxId", parameters.CustomerTaxId),
+                ("origin", parameters.Origin),
                 ("limit", parameters.Limit),
                 ("cursor", parameters.Cursor)),
             HttpTransport.MapPlain<Invoice>(),
@@ -208,6 +212,22 @@ public sealed class InvoicesResource
             HttpMethod.Post,
             $"/invoices/{Uri.EscapeDataString(id)}/email",
             body: email is null ? null : new JsonObject { ["email"] = email },
+            idempotencyKey: idempotencyKey,
+            ct: ct);
+
+    /// <summary>
+    /// Triggers the invoice email with the full body (<c>POST /v1/invoices/{id}/email</c>), optionally idempotent;
+    /// <see cref="InvoiceEmailParams.RegenerateLink"/> makes a new download link.
+    /// </summary>
+    public Task<Result<InvoiceEmailResult>> SendEmailAsync(
+        string id,
+        InvoiceEmailParams parameters,
+        string? idempotencyKey = null,
+        CancellationToken ct = default)
+        => _http.RequestAsync<InvoiceEmailResult>(
+            HttpMethod.Post,
+            $"/invoices/{Uri.EscapeDataString(id)}/email",
+            body: parameters,
             idempotencyKey: idempotencyKey,
             ct: ct);
 
