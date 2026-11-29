@@ -501,6 +501,8 @@ internal sealed partial class HttpTransport : IDisposable
         string? requestId = null;
         int? retryAfter = null;
         IReadOnlyList<CorvoErrorDetail>? details = null;
+        IReadOnlyList<CorvoExternalIdMatch>? matches = null;
+        JsonElement? detailsRaw = null;
 
         if (bodyText.Length > 0 && TryParseJson(bodyText, out var doc))
         {
@@ -528,7 +530,7 @@ internal sealed partial class HttpTransport : IDisposable
                     if (root.TryGetProperty("details", out var detailsElement) &&
                         detailsElement.ValueKind == JsonValueKind.Array)
                     {
-                        details = ReadDetails(detailsElement);
+                        detailsRaw = detailsElement.Clone();
                     }
                 }
             }
@@ -537,6 +539,19 @@ internal sealed partial class HttpTransport : IDisposable
         if (code is null || code.Length == 0)
         {
             code = $"http_{status}";
+        }
+
+        if (detailsRaw is { } rawDetails)
+        {
+            // 409 EXTERNAL_ID_AMBIGUOUS lists the notes that share the reference; any other error lists fields.
+            if (code.EndsWith("EXTERNAL_ID_AMBIGUOUS", StringComparison.Ordinal))
+            {
+                matches = ReadMatches(rawDetails);
+            }
+            else
+            {
+                details = ReadDetails(rawDetails);
+            }
         }
 
         message ??= $"Request failed with status {status}";
@@ -549,7 +564,7 @@ internal sealed partial class HttpTransport : IDisposable
             retryAfter = headerRetryAfter;
         }
 
-        return new CorvoApiError(status, code, message, details, requestId, retryAfter);
+        return new CorvoApiError(status, code, message, details, requestId, retryAfter, matches);
     }
 
     private static string? ReadMessage(JsonElement root)
@@ -569,6 +584,26 @@ internal sealed partial class HttpTransport : IDisposable
         }
 
         return TryGetString(root, "error", out var error) ? error : null;
+    }
+
+    private static IReadOnlyList<CorvoExternalIdMatch>? ReadMatches(JsonElement details)
+    {
+        var result = new List<CorvoExternalIdMatch>();
+        foreach (var item in details.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            TryGetString(item, "id", out var id);
+            TryGetString(item, "type", out var type);
+            TryGetString(item, "status", out var status);
+            TryGetString(item, "createdAt", out var createdAt);
+            result.Add(new CorvoExternalIdMatch(id ?? string.Empty, type ?? string.Empty, status ?? string.Empty, createdAt ?? string.Empty));
+        }
+
+        return result.Count > 0 ? result : null;
     }
 
     private static IReadOnlyList<CorvoErrorDetail>? ReadDetails(JsonElement details)

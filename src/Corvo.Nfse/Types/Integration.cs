@@ -10,6 +10,9 @@ public sealed record IntegrationProvider
     public string Version { get; init; } = string.Empty;
     public IReadOnlyList<string> SupportedFlows { get; init; } = Array.Empty<string>();
     public IReadOnlyList<IntegrationCredentialField> CredentialFields { get; init; } = Array.Empty<IntegrationCredentialField>();
+
+    /// <summary>The events the provider sends.</summary>
+    public IReadOnlyList<string>? WebhookEvents { get; init; }
     public IntegrationWebhookInstructions WebhookInstructions { get; init; } = new();
 }
 
@@ -22,6 +25,11 @@ public sealed record IntegrationCredentialField
     public bool? Generate { get; init; }
     public bool? InWebhookUrl { get; init; }
     public bool? RevealOnce { get; init; }
+    public bool? Optional { get; init; }
+    public bool? AfterUrl { get; init; }
+
+    /// <summary>The accepted values, when the field is a choice.</summary>
+    public IReadOnlyList<string>? Options { get; init; }
 }
 
 /// <summary>How to point the provider's webhook at Corvo, in English and Portuguese.</summary>
@@ -124,9 +132,21 @@ public sealed record IntegrationEvent
     public string CreatedAt { get; init; } = string.Empty;
 }
 
+/// <summary>The address of the customer of an integration operation.</summary>
+public sealed record IntegrationOperationAddress
+{
+    public string? Street { get; init; }
+    public string? City { get; init; }
+    public string? State { get; init; }
+    public string? Zip { get; init; }
+    public string? Country { get; init; }
+    public string? MunicipalityCode { get; init; }
+}
+
 /// <summary>The customer of an integration operation (the tax id may be masked).</summary>
 public sealed record IntegrationOperationCustomer
 {
+    public IntegrationOperationAddress? Address { get; init; }
     public string? Name { get; init; }
     public string? Email { get; init; }
     public string? TaxId { get; init; }
@@ -153,6 +173,88 @@ public sealed record IntegrationOperation
     public string? PaidAt { get; init; }
     public string CreatedAt { get; init; } = string.Empty;
     public string UpdatedAt { get; init; } = string.Empty;
+}
+
+/// <summary>The service of a sale, as its invoice would describe it.</summary>
+public sealed record IntegrationOperationService
+{
+    public string? Code { get; init; }
+    public string? Description { get; init; }
+}
+
+/// <summary>One sale with its service and the last error (<c>GET /v1/integrations/operations/{id}</c>).</summary>
+public sealed record IntegrationOperationDetail
+{
+    public string Id { get; init; } = string.Empty;
+    public string ConnectionId { get; init; } = string.Empty;
+    public string Provider { get; init; } = string.Empty;
+    public string Environment { get; init; } = string.Empty;
+    public string OperationKey { get; init; } = string.Empty;
+
+    /// <summary><c>pending</c>, <c>paid</c>, <c>refunded</c>, <c>disputed</c> or <c>canceled</c>.</summary>
+    public string CommercialState { get; init; } = string.Empty;
+
+    /// <summary><c>none</c>, <c>blocked</c>, <c>needs_attention</c> or <c>submitted</c>.</summary>
+    public string FiscalStatus { get; init; } = string.Empty;
+
+    public string? BlockReason { get; init; }
+    public string? LastError { get; init; }
+    public int AmountCents { get; init; }
+    public string Currency { get; init; } = string.Empty;
+
+    /// <summary>The customer as the provider sent it, passed through untouched.</summary>
+    public JsonElement Customer { get; init; }
+
+    public IntegrationOperationService Service { get; init; } = new();
+    public bool SendEmail { get; init; }
+    public string? InvoiceId { get; init; }
+    public string? PaidAt { get; init; }
+    public string CreatedAt { get; init; } = string.Empty;
+    public string UpdatedAt { get; init; } = string.Empty;
+}
+
+/// <summary>The address of the customer of a sale.</summary>
+public sealed record IntegrationSaleAddress
+{
+    public string? Street { get; init; }
+    public string? City { get; init; }
+    public string? State { get; init; }
+    public string? Zip { get; init; }
+    public string? Country { get; init; }
+    public string? MunicipalityCode { get; init; }
+}
+
+/// <summary>The customer of a sale (<see cref="TaxId"/> is required).</summary>
+public sealed record IntegrationSaleCustomer
+{
+    public required string TaxId { get; init; }
+    public string? Name { get; init; }
+    public string? Email { get; init; }
+    public IntegrationSaleAddress? Address { get; init; }
+}
+
+/// <summary>The service of a sale.</summary>
+public sealed record IntegrationSaleService
+{
+    public string? Code { get; init; }
+    public string? Description { get; init; }
+}
+
+/// <summary>Body of <c>POST /v1/integrations/operations/{id}/resolve</c>. Send what is missing; unset parts are kept.</summary>
+public sealed record IntegrationResolveParams
+{
+    public IntegrationSaleCustomer? Customer { get; init; }
+    public IntegrationSaleService? Service { get; init; }
+
+    /// <summary>Email the invoice to the customer.</summary>
+    public bool? SendEmail { get; init; }
+}
+
+/// <summary>Result of <c>IntegrationOperations.ResolveAsync</c>.</summary>
+public sealed record IntegrationOperationResolved
+{
+    public IntegrationOperation Operation { get; init; } = new();
+    public IntegrationOperationRetry Outcome { get; init; } = new();
 }
 
 /// <summary>Body of <c>PATCH /v1/integrations/operations/{id}/customer</c>.</summary>

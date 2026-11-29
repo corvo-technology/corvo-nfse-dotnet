@@ -22,17 +22,17 @@ namespace Corvo.Nfse;
 public sealed class CorvoClient : IDisposable
 {
     /// <summary>The SDK version, the same as the package version.</summary>
-    public const string Version = "0.3.0";
+    public const string Version = "0.4.0";
 
     private readonly HttpTransport _transport;
 
-    /// <summary>Companies: create, get, update, remove, list, iterate.</summary>
+    /// <summary>Companies: create, get, update, remove, list, iterate, NF-e settings.</summary>
     public CompaniesResource Companies { get; }
 
     /// <summary>Certificates: upload (multipart), list, remove.</summary>
     public CertificatesResource Certificates { get; }
 
-    /// <summary>Invoices: create, calculate, get, list, iterate, events, pdf, xml, downloadUrl, sendEmail.</summary>
+    /// <summary>Invoices (NFS-e, NF-e and NFC-e): create, validate, calculate, get, list, iterate, events, pdf, xml, downloadUrl, sendEmail, cancel, correct, inutilize.</summary>
     public InvoicesResource Invoices { get; }
 
     /// <summary>Webhooks: list, create, remove, test, plus the nested <c>Deliveries</c> namespace.</summary>
@@ -65,7 +65,7 @@ public sealed class CorvoClient : IDisposable
     /// <summary>The monthly ZIP of a company's invoices: summary, download.</summary>
     public InvoicePackageResource InvoicePackage { get; }
 
-    /// <summary>The DPS numbering of a company: get, set.</summary>
+    /// <summary>The DPS numbering of a company: get, set, check, confirm.</summary>
     public DpsSequenceResource DpsSequence { get; }
 
     /// <summary>The fiscal profile history of a company: list, upsert, approve.</summary>
@@ -89,7 +89,7 @@ public sealed class CorvoClient : IDisposable
     /// <summary>Connections between a company and a provider.</summary>
     public IntegrationConnectionsResource IntegrationConnections { get; }
 
-    /// <summary>Operations received from providers: complete the customer, retry.</summary>
+    /// <summary>Operations received from providers: list pending, get, complete the customer, retry, resolve, ignore.</summary>
     public IntegrationOperationsResource IntegrationOperations { get; }
 
     /// <summary>

@@ -97,12 +97,49 @@ public sealed class IntegrationConnectionsResource
     private static string Path(string id) => $"/integrations/connections/{Uri.EscapeDataString(id)}";
 }
 
-/// <summary>Operations received from providers: complete the customer, retry.</summary>
+/// <summary>Operations received from providers: list pending, get, complete the customer, retry, resolve, ignore.</summary>
 public sealed class IntegrationOperationsResource
 {
     private readonly HttpTransport _http;
 
     internal IntegrationOperationsResource(HttpTransport http) => _http = http;
+
+    /// <summary>Lists the sales of every connection that wait for you to complete them (<c>GET /v1/integrations/operations</c>).</summary>
+    public Task<Result<IReadOnlyList<IntegrationOperation>>> ListPendingAsync(
+        string? environment = null,
+        int? limit = null,
+        CancellationToken ct = default)
+        => _http.RequestAsync<IReadOnlyList<IntegrationOperation>>(
+            HttpMethod.Get,
+            "/integrations/operations",
+            query: HttpTransport.Query(("environment", environment), ("limit", limit)),
+            ct: ct);
+
+    /// <summary>One sale, with the service its invoice would describe (<c>GET /v1/integrations/operations/{id}</c>).</summary>
+    public Task<Result<IntegrationOperationDetail>> GetAsync(string id, CancellationToken ct = default)
+        => _http.RequestAsync<IntegrationOperationDetail>(
+            HttpMethod.Get,
+            $"/integrations/operations/{Uri.EscapeDataString(id)}",
+            ct: ct);
+
+    /// <summary>Marks a sale as one that needs no invoice (<c>POST /v1/integrations/operations/{id}/ignore</c>).</summary>
+    public Task<Result<IntegrationOperation>> IgnoreAsync(string id, string reason, CancellationToken ct = default)
+        => _http.RequestAsync<IntegrationOperation>(
+            HttpMethod.Post,
+            $"/integrations/operations/{Uri.EscapeDataString(id)}/ignore",
+            body: new { reason },
+            ct: ct);
+
+    /// <summary>Completes the data of a sale (customer, service) and issues its invoice (<c>POST /v1/integrations/operations/{id}/resolve</c>).</summary>
+    public Task<Result<IntegrationOperationResolved>> ResolveAsync(
+        string id,
+        IntegrationResolveParams parameters,
+        CancellationToken ct = default)
+        => _http.RequestAsync<IntegrationOperationResolved>(
+            HttpMethod.Post,
+            $"/integrations/operations/{Uri.EscapeDataString(id)}/resolve",
+            body: parameters,
+            ct: ct);
 
     /// <summary>Completes the customer of a blocked operation (<c>PATCH /v1/integrations/operations/{id}/customer</c>).</summary>
     public Task<Result<IntegrationOperation>> CompleteCustomerAsync(

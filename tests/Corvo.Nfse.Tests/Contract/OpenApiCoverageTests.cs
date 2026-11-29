@@ -28,6 +28,8 @@ public class OpenApiCoverageTests
         ["companies_get"] = ("Companies.GetAsync", "GET /companies/{id}"),
         ["companies_list"] = ("Companies.ListAsync", "GET /companies"),
         ["companies_update"] = ("Companies.UpdateAsync", "PATCH /companies/{id}"),
+        ["companies_getNfeSettings"] = ("Companies.GetNfeSettingsAsync", "GET /companies/{id}/nfe-settings"),
+        ["companies_updateNfeSettings"] = ("Companies.UpdateNfeSettingsAsync", "PUT /companies/{id}/nfe-settings"),
         ["credits_getBalance"] = ("Credits.BalanceAsync", "GET /credits"),
         ["credits_listHistory"] = ("Credits.HistoryAsync", "GET /credits/history"),
         ["credits_listPlans"] = ("Credits.PlansAsync", "GET /credits/plans"),
@@ -36,6 +38,8 @@ public class OpenApiCoverageTests
         ["customers_get"] = ("Customers.GetAsync", "GET /customers/{taxId}"),
         ["customers_search"] = ("Customers.SearchAsync", "GET /customers"),
         ["customers_update"] = ("Customers.UpdateAsync", "PATCH /customers/{taxId}"),
+        ["dpsSequence_check"] = ("DpsSequence.CheckAsync", "POST /companies/{id}/dps-sequence/check"),
+        ["dpsSequence_confirm"] = ("DpsSequence.ConfirmAsync", "POST /companies/{id}/dps-sequence/confirm"),
         ["dpsSequence_get"] = ("DpsSequence.GetAsync", "GET /companies/{id}/dps-sequence"),
         ["dpsSequence_set"] = ("DpsSequence.SetAsync", "PUT /companies/{id}/dps-sequence"),
         ["fiscalPortal_status"] = ("FiscalPortal.StatusAsync", "GET /fiscal-portal/status"),
@@ -65,6 +69,10 @@ public class OpenApiCoverageTests
         ["integrationConnections_updateCredentials"] = ("IntegrationConnections.UpdateCredentialsAsync", "PUT /integrations/connections/{id}/credentials"),
         ["integrationConnections_validate"] = ("IntegrationConnections.ValidateAsync", "POST /integrations/connections/{id}/validate"),
         ["integrationOperations_completeCustomer"] = ("IntegrationOperations.CompleteCustomerAsync", "PATCH /integrations/operations/{id}/customer"),
+        ["integrationOperations_get"] = ("IntegrationOperations.GetAsync", "GET /integrations/operations/{id}"),
+        ["integrationOperations_ignore"] = ("IntegrationOperations.IgnoreAsync", "POST /integrations/operations/{id}/ignore"),
+        ["integrationOperations_listPending"] = ("IntegrationOperations.ListPendingAsync", "GET /integrations/operations"),
+        ["integrationOperations_resolve"] = ("IntegrationOperations.ResolveAsync", "POST /integrations/operations/{id}/resolve"),
         ["integrationOperations_retry"] = ("IntegrationOperations.RetryAsync", "POST /integrations/operations/{id}/retry"),
         ["integrations_listProviders"] = ("Integrations.ListProvidersAsync", "GET /integrations/providers"),
         ["invoicePackage_download"] = ("InvoicePackage.DownloadAsync", "GET /companies/{companyId}/invoice-package"),
@@ -72,6 +80,15 @@ public class OpenApiCoverageTests
         ["invoices_calculate"] = ("Invoices.CalculateAsync", "POST /invoices/calculate"),
         ["invoices_cancel"] = ("Invoices.CancelAsync", "POST /invoices/{id}/cancel"),
         ["invoices_create"] = ("Invoices.CreateAsync", "POST /invoices"),
+        ["invoices_correct"] = ("Invoices.CorrectAsync", "POST /invoices/{id}/corrections"),
+        ["invoices_createInutilization"] = ("Invoices.CreateInutilizationAsync", "POST /invoices/inutilizations"),
+        ["invoices_discard"] = ("Invoices.DiscardAsync", "POST /invoices/{id}/discard"),
+        ["invoices_getByExternalId"] = ("Invoices.GetByExternalIdAsync", "GET /invoices/external/{externalId}"),
+        ["invoices_listInutilizations"] = ("Invoices.ListInutilizationsAsync", "GET /invoices/inutilizations"),
+        ["invoices_numberGaps"] = ("Invoices.NumberGapsAsync", "GET /invoices/number-gaps"),
+        ["invoices_resubmit"] = ("Invoices.ResubmitAsync", "PUT /invoices/{id}"),
+        ["invoices_sync"] = ("Invoices.SyncAsync", "POST /invoices/{id}/sync"),
+        ["invoices_validate"] = ("Invoices.ValidateAsync", "POST /invoices/validate"),
         ["invoices_createBatch"] = ("Invoices.CreateBatchAsync", "POST /invoices/batches"),
         ["invoices_createDownloadUrl"] = ("Invoices.DownloadUrlAsync", "POST /invoices/{id}/download-url"),
         ["invoices_downloadPdf"] = ("Invoices.PdfAsync", "GET /invoices/{id}/pdf"),
@@ -133,10 +150,10 @@ public class OpenApiCoverageTests
     }
 
     [Fact]
-    public void The_vendored_contract_is_0_3_0()
+    public void The_vendored_contract_is_0_4_0()
     {
         LoadSpec(out var version);
-        Assert.Equal("0.3.0", version);
+        Assert.Equal("0.4.0", version);
         Assert.Equal(CorvoClient.Version, version);
     }
 
@@ -147,7 +164,7 @@ public class OpenApiCoverageTests
 
         Assert.Empty(spec.Keys.Except(Implemented.Keys).OrderBy(x => x));
         Assert.Empty(Implemented.Keys.Except(spec.Keys).OrderBy(x => x));
-        Assert.Equal(94, spec.Count);
+        Assert.Equal(111, spec.Count);
     }
 
     [Fact]
@@ -175,7 +192,7 @@ public class OpenApiCoverageTests
                 type = property!.PropertyType;
             }
 
-            var method = type.GetMethod(parts[^1], BindingFlags.Public | BindingFlags.Instance);
+            var method = type.GetMethods(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(m => m.Name == parts[^1]);
             Assert.True(method is not null, $"{operationId}: no method {entry.Method}");
         }
     }
