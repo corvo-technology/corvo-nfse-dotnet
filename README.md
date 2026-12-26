@@ -8,7 +8,7 @@
 - **Webhook signature check** in constant time.
 - **No package dependencies**: `HttpClient` and `System.Text.Json` come with .NET. Library only, no CLI.
 
-Full API reference: <https://corvo.tech/en/docs>. The OpenAPI contract this SDK follows (0.6.0) is at <https://corvo.tech/openapi.json>.
+Full API reference: <https://corvo.tech/en/docs>. The OpenAPI contract this SDK follows (0.7.0) is at <https://corvo.tech/openapi.json>.
 
 ## Install
 
@@ -42,7 +42,7 @@ else
 }
 ```
 
-`new CorvoClient(...)` is the only call that throws (`ArgumentException`): it fails fast when no API key is configured or the base URL is invalid.
+Only `new CorvoClient(...)` and `WithWorkspace(...)` throw (`ArgumentException`): they fail fast when no API key is configured, the base URL is invalid or a workspace id is not a UUID.
 
 ### Register a company
 
@@ -149,6 +149,57 @@ var started = await client.Imports.StartAsync(await File.ReadAllBytesAsync("nota
 var job = await client.Imports.GetAsync(started.Data!.Id);
 await client.Imports.EmitAsync(started.Data.Id, sendEmail: true);
 ```
+
+### Workspaces: one for each client
+
+A workspace keeps the data of one client apart and spends the notes of your plan. Creating one needs an **active paid plan** (with a `corvo_test_...` key too), and every workspace call needs a `full_access` key. No new API key is created: you keep yours and say which workspace each call is about.
+
+```csharp
+// 1. Create a workspace for the client and store its id in your database.
+var created = await client.Workspaces.CreateAsync(new WorkspaceCreateParams
+{
+    Name = "Cliente Exemplo",
+    ExternalId = "client-42",  // your own reference: the same one again answers the same workspace
+    MonthlyLimit = 100,        // optional
+});
+if (created.Error is { } failure)
+{
+    Console.WriteLine($"{failure.Code} {failure.Status}"); // e.g. ERROR_WORKSPACE_PLAN_REQUIRED
+    return;
+}
+var workspaceId = created.Data!.Id;
+
+// 2. Issue for it. The derived client shares the connection and the key; `client` is unchanged.
+var forClient = client.WithWorkspace(workspaceId);
+var company = await forClient.Companies.CreateAsync(new CompanyCreateParams
+{
+    LegalName = "Empresa Exemplo Ltda",
+    TaxId = "11222333000181",
+    TaxRegime = TaxRegimes.SimplesNacional,
+    SimplesRate = "6.54",
+    MunicipalityCode = "3550308",
+    DefaultServiceCode = "010101",
+});
+var invoice = await forClient.Invoices.CreateAsync(
+    new InvoiceCreateParams
+    {
+        CompanyTaxId = "11222333000181",
+        Service = new InvoiceServiceInput { Description = "Consultoria" },
+        Amount = 150.5m,
+        CompetenceDate = "2026-12-01",
+    },
+    idempotencyKey: "client-42-order-1");
+
+// 3. Read the usage of the plan and of each workspace.
+var usage = await client.Workspaces.UsageAsync();
+foreach (var row in usage.Data!.Workspaces)
+    Console.WriteLine($"{row.Name}: {row.Used} used, {row.Remaining?.ToString() ?? "no limit"} left");
+
+// Change the limit: unset keeps it, null removes it.
+await client.Workspaces.UpdateAsync(workspaceId, new WorkspaceUpdateParams { MonthlyLimit = null });
+```
+
+Something that belongs to another workspace answers **404**: an invoice issued with `forClient` is not found by `client`. A process that serves a single workspace can set `CorvoOptions.WorkspaceId` instead. `WithWorkspace` also works for one call (`client.WithWorkspace(id).Invoices.GetAsync(invoiceId)`). The header is never sent to `Workspaces`, `Plans` or `Health`. Webhook events (`WebhookEvent`) carry `WorkspaceId`; the webhooks of the workspace that pays also receive the events of the others. Error codes are in `WorkspaceErrorCodes`.
 
 ### Office mode
 
@@ -367,6 +418,7 @@ if (!valid) return Results.BadRequest();
 
 | Namespace | Operations |
 | --- | --- |
+| `client.Workspaces` | `CreateAsync`, `ListAsync`, `IterateAsync`, `GetAsync`, `UpdateAsync`, `UsageAsync` |
 | `client.Companies` | `CreateAsync`, `GetAsync`, `UpdateAsync`, `RemoveAsync`, `ListAsync`, `IterateAsync`, `ListByProxyStatusAsync`, `IterateByProxyStatusAsync`, `CreateBatchAsync`, `GetNfeSettingsAsync`, `UpdateNfeSettingsAsync` |
 | `client.Certificates` | `UploadAsync`, `ListAsync`, `RemoveAsync`; office: `ListOfficeAsync`, `IterateOfficeAsync`, `UploadOfficeAsync`, `ReplaceOfficeAsync`, `RemoveOfficeAsync` |
 | `client.Invoices` | `CreateAsync`, `CreateBatchAsync`, `CalculateAsync`, `GetAsync`, `ListAsync`, `IterateAsync`, `EventsAsync`, `PdfAsync`, `XmlAsync`, `DownloadUrlAsync`, `SendEmailAsync`, `CancelAsync`, `SubstituteAsync`, `OverviewAsync`, `ReviewAsync`; NF-e and NFC-e: `CreateNfeAsync`, `CreateNfceAsync`, `ValidateAsync`, `GetDocumentAsync`, `GetByExternalIdAsync`, `ListNfeAsync`, `IterateNfeAsync`, `ListAllAsync`, `IterateAllAsync`, `NfeEventsAsync`, `CancelNfeAsync`, `CorrectAsync`, `DiscardAsync`, `SyncAsync`, `ResubmitAsync`, `CreateInutilizationAsync`, `ListInutilizationsAsync`, `NumberGapsAsync` |
@@ -393,7 +445,7 @@ if (!valid) return Results.BadRequest();
 | `client.NfeMarketplaces` | `ListAsync`, `SaveAsync`, `DeleteAsync` |
 | `client.Health` | `LiveAsync`, `ReadyAsync` |
 
-All 123 operations of the contract are covered (`tests/.../OpenApiCoverageTests.cs` checks it against `spec/openapi.json`). Plans are `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`); there is no overage billing, the balance is the plan notes left plus loose notes bought separately (`Credits.PreviewPurchaseAsync` prices them). A test key cannot reach live webhooks, and webhook URLs on private networks are refused.
+All 128 operations of the contract are covered (`tests/.../OpenApiCoverageTests.cs` checks it against `spec/openapi.json`). Plans are `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`); there is no overage billing, the balance is the plan notes left plus loose notes bought separately (`Credits.PreviewPurchaseAsync` prices them). A test key cannot reach live webhooks, and webhook URLs on private networks are refused.
 
 Changing plans and the billing portal exist only in the dashboard, so they are not in the SDK.
 
@@ -403,6 +455,7 @@ Changing plans and the billing portal exist only in the dashboard, so they are n
 | --- | --- | --- |
 | `ApiKey` | `CORVO_API_KEY` | required |
 | `BaseUrl` | `CORVO_BASE_URL` | `https://api.corvo.tech` |
+| `WorkspaceId` | none | none (the workspace of the key) |
 | `Prefix` | none | `v1` |
 | `Timeout` | none | 30 seconds |
 | `AllowInsecureHttp` | none | `false` (`http://` only for loopback and private hosts) |
@@ -421,7 +474,7 @@ dotnet build
 dotnet test   # the contract test is skipped without env
 ```
 
-To follow a new API version, copy the new contract to `spec/openapi.json`: `OpenApiCoverageTests` fails until every operation has a method.
+To follow a new API version, copy the new contract (with its `CHANGELOG.md` and `README.md`) to `spec/`: `OpenApiCoverageTests` fails until every operation has a method.
 
 The contract test runs only when `CORVO_API_KEY` and `CORVO_BASE_URL` point to a reachable instance.
 

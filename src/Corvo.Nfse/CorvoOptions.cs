@@ -21,6 +21,13 @@ public sealed class CorvoOptions
     public string? Prefix { get; set; }
 
     /// <summary>
+    /// The workspace every call is about (<c>Corvo-Workspace</c> header), a UUID; <c>null</c> (default) sends no
+    /// header and the API uses the workspace of the key. Needs a <c>full_access</c> key. It is never sent to
+    /// <c>Workspaces</c>, <c>Plans</c> or <c>Health</c>. For another workspace use <see cref="CorvoClient.WithWorkspace"/>.
+    /// </summary>
+    public string? WorkspaceId { get; set; }
+
+    /// <summary>
     /// Per-request timeout. Defaults to 30 seconds. Zero or negative means no timeout.
     /// </summary>
     public TimeSpan? Timeout { get; set; }

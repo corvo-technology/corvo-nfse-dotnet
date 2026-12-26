@@ -132,7 +132,16 @@ public sealed record QuotaStatus
     public string? PeriodStart { get; init; }
     public string? PeriodEnd { get; init; }
 
-    /// <summary>Set when <c>CanEmit</c> is false: no_credits, daily_limit_exceeded, company_limit_exceeded or plan_blocked.</summary>
+    /// <summary>Loose notes bought separately.</summary>
+    public int AvulsoBalance { get; init; }
+
+    /// <summary>Present when the workspace spends the notes of another workspace; the figures are its own.</summary>
+    public bool? Shared { get; init; }
+
+    /// <summary>
+    /// Set when <c>CanEmit</c> is false: no_credits, daily_limit_exceeded, company_limit_exceeded, plan_blocked or
+    /// workspace_limit_reached.
+    /// </summary>
     public string? Reason { get; init; }
 }
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Corvo.Nfse;
 
@@ -114,6 +115,34 @@ public static class WebhookEvents
     public static IReadOnlyList<string> AllEvents { get; } = All.Concat(Nfe).Concat(Nfce).ToArray();
 }
 
+/// <summary>
+/// The body of a webhook delivery. Deserialize it with <c>System.Text.Json</c> after
+/// <see cref="CorvoWebhooks.VerifySignature(byte[], string, string)"/> accepts the raw bytes.
+/// </summary>
+public sealed record WebhookEvent
+{
+    [JsonPropertyName("id")]
+    public string Id { get; init; } = string.Empty;
+
+    /// <summary>One of <see cref="WebhookEvents"/>.</summary>
+    [JsonPropertyName("type")]
+    public string Type { get; init; } = string.Empty;
+
+    /// <summary><c>test</c> or <c>live</c>.</summary>
+    [JsonPropertyName("environment")]
+    public string Environment { get; init; } = string.Empty;
+
+    [JsonPropertyName("createdAt")]
+    public string CreatedAt { get; init; } = string.Empty;
+
+    /// <summary>The workspace where the event happened; absent only on events stored before contract 0.7.0.</summary>
+    [JsonPropertyName("workspaceId")]
+    public string? WorkspaceId { get; init; }
+
+    [JsonPropertyName("data")]
+    public JsonElement Data { get; init; }
+}
+
 /// <summary>A webhook subscription.</summary>
 public sealed record Webhook
 {
@@ -185,6 +214,11 @@ public sealed record WebhookDelivery
 
     public string Environment { get; init; } = string.Empty;
     public string Url { get; init; } = string.Empty;
+    /// <summary>
+    /// Only on a delivery to your webhooks for an event of a workspace that uses your plan: that workspace.
+    /// </summary>
+    public string? WorkspaceId { get; init; }
+
     public IReadOnlyDictionary<string, JsonElement> Payload { get; init; } = new Dictionary<string, JsonElement>();
     public int? StatusCode { get; init; }
     public string? ResponseBody { get; init; }

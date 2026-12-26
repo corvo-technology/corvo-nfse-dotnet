@@ -11,7 +11,7 @@ namespace Corvo.Nfse.Tests.Contract;
 public class OpenApiCoverageTests
 {
     /// <summary>operationId to (Client.Resource.Method, "VERB /path").</summary>
-    private static readonly Dictionary<string, (string Method, string Route)> Implemented = new()
+    internal static readonly Dictionary<string, (string Method, string Route)> Implemented = new()
     {
         ["accountantPackage_get"] = ("AccountantPackage.GetAsync", "GET /companies/{companyId}/accountant-package"),
         ["accountantPackage_listSends"] = ("AccountantPackage.ListSendsAsync", "GET /companies/{companyId}/accountant-package/sends"),
@@ -135,7 +135,12 @@ public class OpenApiCoverageTests
         ["webhooks_create"] = ("Webhooks.CreateAsync", "POST /webhooks"),
         ["webhooks_delete"] = ("Webhooks.RemoveAsync", "DELETE /webhooks/{id}"),
         ["webhooks_list"] = ("Webhooks.ListAsync", "GET /webhooks"),
-        ["webhooks_test"] = ("Webhooks.TestAsync", "POST /webhooks/{id}/test")
+        ["webhooks_test"] = ("Webhooks.TestAsync", "POST /webhooks/{id}/test"),
+        ["workspaces_create"] = ("Workspaces.CreateAsync", "POST /workspaces"),
+        ["workspaces_get"] = ("Workspaces.GetAsync", "GET /workspaces/{id}"),
+        ["workspaces_list"] = ("Workspaces.ListAsync", "GET /workspaces"),
+        ["workspaces_update"] = ("Workspaces.UpdateAsync", "PATCH /workspaces/{id}"),
+        ["workspaces_usage"] = ("Workspaces.UsageAsync", "GET /workspaces/usage")
     };
 
     private static Dictionary<string, string> LoadSpec(out string version)
@@ -162,10 +167,10 @@ public class OpenApiCoverageTests
     }
 
     [Fact]
-    public void The_vendored_contract_is_0_6_0()
+    public void The_vendored_contract_is_0_7_0()
     {
         LoadSpec(out var version);
-        Assert.Equal("0.6.0", version);
+        Assert.Equal("0.7.0", version);
         Assert.Equal(CorvoClient.Version, version);
     }
 
@@ -176,7 +181,7 @@ public class OpenApiCoverageTests
 
         Assert.Empty(spec.Keys.Except(Implemented.Keys).OrderBy(x => x));
         Assert.Empty(Implemented.Keys.Except(spec.Keys).OrderBy(x => x));
-        Assert.Equal(123, spec.Count);
+        Assert.Equal(128, spec.Count);
     }
 
     [Fact]
@@ -212,6 +217,14 @@ public class OpenApiCoverageTests
     /// <summary>Contract schema to the SDK type that carries it: every property of the schema needs a member.</summary>
     [Theory]
     [InlineData("ApproximateTaxRates", typeof(ApproximateTaxRates))]
+    [InlineData("CreateWorkspace", typeof(WorkspaceCreateParams))]
+    [InlineData("QuotaStatus", typeof(QuotaStatus))]
+    [InlineData("UpdateWorkspace", typeof(WorkspaceUpdateParams))]
+    [InlineData("WebhookDelivery", typeof(WebhookDelivery))]
+    [InlineData("WebhookEvent", typeof(WebhookEvent))]
+    [InlineData("Workspace", typeof(Workspace))]
+    [InlineData("WorkspaceUsageReport", typeof(WorkspaceUsageReport))]
+    [InlineData("WorkspaceUsageRow", typeof(WorkspaceUsageRow))]
     [InlineData("Certificate", typeof(Certificate))]
     [InlineData("Company", typeof(Company))]
     [InlineData("CompanyBatchItem", typeof(CompanyBatchItem))]

@@ -24,6 +24,27 @@ internal sealed partial class HttpTransport : IDisposable
     private readonly string _baseUrl;
     private readonly string _prefix;
     private readonly TimeSpan _timeout;
+    private readonly bool _ownsHttp = true;
+
+    /// <summary>The workspace named in <c>Corvo-Workspace</c>, or <c>null</c> to send no header.</summary>
+    public string? WorkspaceId { get; }
+
+    /// <summary>
+    /// A view of <paramref name="parent"/> bound to a workspace: same <see cref="HttpClient"/>, key and settings.
+    /// It does not own the client, so disposing it releases nothing.
+    /// </summary>
+    private HttpTransport(HttpTransport parent, string workspaceId)
+    {
+        _http = parent._http;
+        _apiKey = parent._apiKey;
+        _baseUrl = parent._baseUrl;
+        _prefix = parent._prefix;
+        _timeout = parent._timeout;
+        _ownsHttp = false;
+        WorkspaceId = workspaceId;
+    }
+
+    public HttpTransport ForWorkspace(string workspaceId) => new(this, ParseWorkspaceId(workspaceId));
 
     public HttpTransport(
         string apiKey,
@@ -31,7 +52,8 @@ internal sealed partial class HttpTransport : IDisposable
         string? prefix,
         TimeSpan? timeout,
         bool allowInsecureHttp,
-        HttpMessageHandler? handler)
+        HttpMessageHandler? handler,
+        string? workspaceId = null)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -57,6 +79,7 @@ internal sealed partial class HttpTransport : IDisposable
                 nameof(baseUrl));
         }
 
+        WorkspaceId = workspaceId is null ? null : ParseWorkspaceId(workspaceId);
         _apiKey = apiKey;
         _baseUrl = resolvedBaseUrl.TrimEnd('/');
         _prefix = (prefix ?? "v1").Trim('/');
@@ -273,10 +296,7 @@ internal sealed partial class HttpTransport : IDisposable
         HttpContent content,
         CancellationToken ct = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, BuildUrl(path, query: null));
-        request.Headers.TryAddWithoutValidation("X-API-Key", _apiKey);
-        request.Headers.TryAddWithoutValidation("Accept", "application/json");
-        request.Content = content;
+        using var request = BuildRequest(HttpMethod.Post, path, body: null, content, query: null, idempotencyKey: null);
         using var timeoutCts = CreateTimeoutCts(ct);
         try
         {
@@ -367,6 +387,12 @@ internal sealed partial class HttpTransport : IDisposable
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         }
 
+        // Per request, never on HttpClient.DefaultRequestHeaders: clients of different workspaces share it.
+        if (WorkspaceId is not null && AcceptsWorkspace(path))
+        {
+            request.Headers.TryAddWithoutValidation("Corvo-Workspace", WorkspaceId);
+        }
+
         if (content is not null)
         {
             request.Content = content;
@@ -384,6 +410,22 @@ internal sealed partial class HttpTransport : IDisposable
 
         return request;
     }
+
+    /// <summary>
+    /// Whether the contract lists <c>Corvo-Workspace</c> for the route. It does for every route except these
+    /// (the API answers <c>400</c> on <c>/workspaces*</c>); <c>/health/ready</c> and <c>/plans/quote</c> are not
+    /// in the contract, so they are left out too.
+    /// </summary>
+    private static bool AcceptsWorkspace(string path)
+    {
+        var segment = path.TrimStart('/').Split('/')[0];
+        return segment is not ("workspaces" or "plans" or "health");
+    }
+
+    private static string ParseWorkspaceId(string workspaceId)
+        => Guid.TryParse(workspaceId, out var id)
+            ? id.ToString("D")
+            : throw new ArgumentException("Corvo: WorkspaceId must be the UUID of a workspace.", nameof(workspaceId));
 
     private string BuildUrl(string path, IReadOnlyDictionary<string, string?>? query)
     {
@@ -702,5 +744,11 @@ internal sealed partial class HttpTransport : IDisposable
 
     private sealed record RawPage(JsonElement[]? Data, Pagination? Pagination);
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        if (_ownsHttp)
+        {
+            _http.Dispose();
+        }
+    }
 }

@@ -22,9 +22,18 @@ namespace Corvo.Nfse;
 public sealed class CorvoClient : IDisposable
 {
     /// <summary>The SDK version, the same as the package version.</summary>
-    public const string Version = "0.6.0";
+    public const string Version = "0.7.0";
 
     private readonly HttpTransport _transport;
+
+    /// <summary>
+    /// The workspace this client sends in <c>Corvo-Workspace</c>, or <c>null</c> when it sends none (the API then
+    /// uses the workspace of the key). See <see cref="WithWorkspace"/>.
+    /// </summary>
+    public string? WorkspaceId => _transport.WorkspaceId;
+
+    /// <summary>The workspaces that use your plan: create, list, iterate, get, update, usage.</summary>
+    public WorkspacesResource Workspaces { get; }
 
     /// <summary>Companies: create, get, update, remove, list, iterate, NF-e settings.</summary>
     public CompaniesResource Companies { get; }
@@ -109,22 +118,32 @@ public sealed class CorvoClient : IDisposable
     /// <param name="options">Client options; defaults to environment variables + <c>https://api.corvo.tech</c>.</param>
     /// <exception cref="ArgumentException">The configuration is invalid.</exception>
     public CorvoClient(CorvoOptions? options = null)
+        : this(CreateTransport(options ?? new CorvoOptions()))
     {
-        options ??= new CorvoOptions();
+    }
 
+    private static HttpTransport CreateTransport(CorvoOptions options)
+    {
         var apiKey = options.ApiKey ?? Environment.GetEnvironmentVariable("CORVO_API_KEY");
         var baseUrl = options.BaseUrl
             ?? Environment.GetEnvironmentVariable("CORVO_BASE_URL")
             ?? HttpTransport.DefaultBaseUrl;
 
-        _transport = new HttpTransport(
+        return new HttpTransport(
             apiKey: apiKey ?? string.Empty,
             baseUrl: baseUrl,
             prefix: options.Prefix,
             timeout: options.Timeout,
             allowInsecureHttp: options.AllowInsecureHttp,
-            handler: options.HttpMessageHandler);
+            handler: options.HttpMessageHandler,
+            workspaceId: options.WorkspaceId);
+    }
 
+    private CorvoClient(HttpTransport transport)
+    {
+        _transport = transport;
+
+        Workspaces = new WorkspacesResource(_transport);
         Companies = new CompaniesResource(_transport);
         Certificates = new CertificatesResource(_transport);
         Invoices = new InvoicesResource(_transport);
@@ -151,6 +170,17 @@ public sealed class CorvoClient : IDisposable
         MeiLimit = new MeiLimitResource(_transport);
         NfeMarketplaces = new NfeMarketplacesResource(_transport);
     }
+
+    /// <summary>
+    /// A client bound to one workspace: every call it makes sends <c>Corvo-Workspace</c>, except where the API does
+    /// not take it (<c>Workspaces</c>, <c>Plans</c>, <c>Health</c>). It shares the <see cref="HttpClient"/> and the key
+    /// with this client, which is left unchanged. It is cheap: use it once per call
+    /// (<c>client.WithWorkspace(id).Invoices.GetAsync(...)</c>) or keep it. Disposing it does nothing; disposing
+    /// the client created with <c>new</c> ends both.
+    /// </summary>
+    /// <param name="workspaceId">The <see cref="Workspace.Id"/> (a UUID). Needs a <c>full_access</c> key.</param>
+    /// <exception cref="ArgumentException"><paramref name="workspaceId"/> is not a UUID.</exception>
+    public CorvoClient WithWorkspace(string workspaceId) => new(_transport.ForWorkspace(workspaceId));
 
     /// <summary>Releases the underlying <see cref="HttpClient"/> (and its handler).</summary>
     public void Dispose() => _transport.Dispose();
