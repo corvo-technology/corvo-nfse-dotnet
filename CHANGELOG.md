@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0
+
+SDK for the API contract 0.6.0 (123 operations, vendored at `spec/openapi.json`), which includes what 0.5.0 added. Additive: no public method was removed or changed.
+
+### Added
+
+- **Office mode:** `Settings.GetAsync`/`UpdateAsync`; `Certificates.ListOfficeAsync`, `IterateOfficeAsync`, `UploadOfficeAsync`, `ReplaceOfficeAsync`, `RemoveOfficeAsync`; `Companies.CreateBatchAsync`, `ListByProxyStatusAsync`, `IterateByProxyStatusAsync`; `DpsSequence.SetSeriesAsync`; `OfficeErrorCodes`.
+- **MEI yearly limit:** `MeiLimit.GetAsync` and `SetManualRevenueAsync`; `Warnings` on `Invoice`, `NfeAccepted` and `NfeValidation`.
+- **NF-e marketplaces:** `NfeMarketplaces.ListAsync`, `SaveAsync`, `DeleteAsync`; `NfeCreateParams.IndPres` and `Intermediary`; `NfeMarketplaceErrorCodes`.
+- **Fields:** `Company.CertificateId`, `DpsSeries`, `OpeningDate`, `ProxyStatus`, `ProxyCheckedAt`, `ProxyLastError`; `DpsSeries` and `OpeningDate` on create, `CertificateId` and `OpeningDate` on update; `CnpjProfile.OpeningDate`; `Certificate.Purpose`; `Invoice.Certificate` and `AuthorizedBy`; `InvoiceServiceInput.ForeignTrade` and `InvoiceServiceSnapshot.ForeignTrade`; `InvoiceCustomerAddress.Number`, `Complement`, `District`, `CityCode`; `InvoiceSummary.CustomerName`, `Description`, `ItemCount`, `ScheduledFor`, `PortalFlag`, `ErrorCode`, `ErrorMessage`; `SavedCustomer.Id` and `Foreign`; `ServiceTaxProfile.PisCofinsCst` and `ApproximateTaxRates` (also on create and update); `IntegrationOperationDetail.RemembersCustomer`.
+
+### Notes
+
+- `Certificate.CompanyId` and `SavedCustomer.TaxId` can be null in the contract (office certificate, customer abroad). The SDK keeps them as non-null strings and gives an empty string.
+- Every CNPJ field accepts the alphanumeric CNPJ; the SDK sends it as you write it.
+- `FiscalProfileUpsertParams.SimplesApuracao` also accepts `ISS_MUNICIPAL`.
+- `Customers.SearchAsync` also matches part of the e-mail and the start of the NIF.
+
 ## 0.4.0
 
 SDK for the API contract 0.4.0 (111 operations, vendored at `spec/openapi.json`). Additive: no public method was removed or changed.

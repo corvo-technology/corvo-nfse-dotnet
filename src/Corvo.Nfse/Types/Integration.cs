@@ -207,6 +207,9 @@ public sealed record IntegrationOperationDetail
 
     public IntegrationOperationService Service { get; init; } = new();
     public bool SendEmail { get; init; }
+
+    /// <summary>True when confirming the customer here also covers the next charges of the subscription.</summary>
+    public bool RemembersCustomer { get; init; }
     public string? InvoiceId { get; init; }
     public string? PaidAt { get; init; }
     public string CreatedAt { get; init; } = string.Empty;

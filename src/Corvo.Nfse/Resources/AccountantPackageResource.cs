@@ -95,6 +95,21 @@ public sealed class DpsSequenceResource
             ct: ct);
 
     /// <summary>
+    /// Changes the DPS series (1 to 99999), only before the company reserves its first DPS number
+    /// (<c>PUT /v1/companies/{id}/dps-sequence</c>). <paramref name="lastNumber"/> is optional.
+    /// </summary>
+    public Task<Result<DpsSequence>> SetSeriesAsync(string companyId, string series, long? lastNumber = null, CancellationToken ct = default)
+    {
+        var body = new JsonObject { ["series"] = series };
+        if (lastNumber is not null)
+        {
+            body["lastNumber"] = lastNumber;
+        }
+
+        return _http.RequestAsync<DpsSequence>(HttpMethod.Put, Path(companyId), body: body, ct: ct);
+    }
+
+    /// <summary>
     /// Asks the government which DPS numbers are already used (<c>POST /v1/companies/{id}/dps-sequence/check</c>).
     /// <c>503</c> when the government does not answer.
     /// </summary>

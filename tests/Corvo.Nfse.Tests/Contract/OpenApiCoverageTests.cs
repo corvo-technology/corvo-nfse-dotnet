@@ -117,6 +117,18 @@ public class OpenApiCoverageTests
         ["serviceTaxProfiles_delete"] = ("ServiceTaxProfiles.DeleteAsync", "DELETE /companies/{id}/service-tax-profiles/{serviceId}"),
         ["serviceTaxProfiles_list"] = ("ServiceTaxProfiles.ListAsync", "GET /companies/{id}/service-tax-profiles"),
         ["serviceTaxProfiles_update"] = ("ServiceTaxProfiles.UpdateAsync", "PATCH /companies/{id}/service-tax-profiles/{serviceId}"),
+        ["certificates_listOffice"] = ("Certificates.ListOfficeAsync", "GET /certificates"),
+        ["certificates_removeOffice"] = ("Certificates.RemoveOfficeAsync", "DELETE /certificates/{id}"),
+        ["certificates_replaceOffice"] = ("Certificates.ReplaceOfficeAsync", "POST /certificates/{id}/replace"),
+        ["certificates_uploadOffice"] = ("Certificates.UploadOfficeAsync", "POST /certificates"),
+        ["companies_createBatch"] = ("Companies.CreateBatchAsync", "POST /companies/batch"),
+        ["meiLimit_get"] = ("MeiLimit.GetAsync", "GET /companies/{id}/mei-limit"),
+        ["meiLimit_setManualRevenue"] = ("MeiLimit.SetManualRevenueAsync", "PUT /companies/{id}/mei-limit/manual-revenue"),
+        ["nfeMarketplaces_delete"] = ("NfeMarketplaces.DeleteAsync", "DELETE /companies/{companyId}/nfe-marketplaces/{marketplaceId}"),
+        ["nfeMarketplaces_list"] = ("NfeMarketplaces.ListAsync", "GET /companies/{companyId}/nfe-marketplaces"),
+        ["nfeMarketplaces_save"] = ("NfeMarketplaces.SaveAsync", "POST /companies/{companyId}/nfe-marketplaces"),
+        ["settings_get"] = ("Settings.GetAsync", "GET /settings"),
+        ["settings_update"] = ("Settings.UpdateAsync", "PATCH /settings"),
         ["webhookDeliveries_list"] = ("Webhooks.Deliveries.ListAsync", "GET /webhooks/deliveries"),
         ["webhookDeliveries_retry"] = ("Webhooks.Deliveries.RetryAsync", "POST /webhooks/deliveries/{id}/retry"),
         ["webhookDeliveries_stats"] = ("Webhooks.Deliveries.StatsAsync", "GET /webhooks/deliveries/stats"),
@@ -150,10 +162,10 @@ public class OpenApiCoverageTests
     }
 
     [Fact]
-    public void The_vendored_contract_is_0_4_0()
+    public void The_vendored_contract_is_0_6_0()
     {
         LoadSpec(out var version);
-        Assert.Equal("0.4.0", version);
+        Assert.Equal("0.6.0", version);
         Assert.Equal(CorvoClient.Version, version);
     }
 
@@ -164,7 +176,7 @@ public class OpenApiCoverageTests
 
         Assert.Empty(spec.Keys.Except(Implemented.Keys).OrderBy(x => x));
         Assert.Empty(Implemented.Keys.Except(spec.Keys).OrderBy(x => x));
-        Assert.Equal(111, spec.Count);
+        Assert.Equal(123, spec.Count);
     }
 
     [Fact]
@@ -195,5 +207,42 @@ public class OpenApiCoverageTests
             var method = type.GetMethods(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(m => m.Name == parts[^1]);
             Assert.True(method is not null, $"{operationId}: no method {entry.Method}");
         }
+    }
+
+    /// <summary>Contract schema to the SDK type that carries it: every property of the schema needs a member.</summary>
+    [Theory]
+    [InlineData("ApproximateTaxRates", typeof(ApproximateTaxRates))]
+    [InlineData("Certificate", typeof(Certificate))]
+    [InlineData("Company", typeof(Company))]
+    [InlineData("CompanyBatchItem", typeof(CompanyBatchItem))]
+    [InlineData("CompanyBatchResult", typeof(CompanyBatchResult))]
+    [InlineData("CreateCompaniesBatch", typeof(CompanyBatchCreateParams))]
+    [InlineData("ForeignTrade", typeof(ForeignTrade))]
+    [InlineData("InvoiceCustomerAddress", typeof(InvoiceCustomerAddress))]
+    [InlineData("InvoiceRequester", typeof(InvoiceRequester))]
+    [InlineData("Invoice", typeof(Invoice))]
+    [InlineData("InvoiceSummary", typeof(InvoiceSummary))]
+    [InlineData("MeiLimit", typeof(MeiLimit))]
+    [InlineData("MeiLimitWarning", typeof(MeiLimitWarning))]
+    [InlineData("NfeIntermediary", typeof(NfeIntermediary))]
+    [InlineData("NfeMarketplace", typeof(NfeMarketplace))]
+    [InlineData("ProxyCertificate", typeof(ProxyCertificate))]
+    [InlineData("SavedCustomer", typeof(SavedCustomer))]
+    [InlineData("SavedForeignCustomer", typeof(SavedForeignCustomer))]
+    [InlineData("SaveNfeMarketplace", typeof(NfeMarketplaceSaveParams))]
+    [InlineData("Settings", typeof(OfficeSettings))]
+    [InlineData("SigningCertificate", typeof(SigningCertificate))]
+    public void Each_schema_property_has_a_member(string schema, Type type)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "spec", "openapi.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var definition = doc.RootElement.GetProperty("components").GetProperty("schemas").GetProperty(schema);
+        var members = type.GetProperties().Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var missing = definition.GetProperty("properties").EnumerateObject()
+            .Select(p => p.Name)
+            .Where(name => !members.Contains(name));
+
+        Assert.Empty(missing);
     }
 }

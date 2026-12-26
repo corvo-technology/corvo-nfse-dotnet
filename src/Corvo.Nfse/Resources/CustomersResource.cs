@@ -11,7 +11,7 @@ public sealed class CustomersResource
 
     /// <summary>
     /// Lists saved customers, most recently used first (<c>GET /v1/customers</c>). <paramref name="search"/> is part
-    /// of the name or the first digits of the CPF/CNPJ (punctuation is ignored). The cursor is opaque.
+    /// of the name or of the e-mail, or the start of the CPF/CNPJ or NIF (punctuation is ignored). The cursor is opaque.
     /// </summary>
     public Task<Result<Paginated<SavedCustomer>>> SearchAsync(
         string? search = null,
@@ -36,7 +36,10 @@ public sealed class CustomersResource
             HttpTransport.MapPlain<SavedCustomer>(),
             ct);
 
-    /// <summary>Fetches a saved customer by CPF or CNPJ (<c>GET /v1/customers/{taxId}</c>).</summary>
+    /// <summary>
+    /// Fetches a saved customer by CPF, CNPJ or, for a customer abroad, its <see cref="SavedCustomer.Id"/>
+    /// (<c>GET /v1/customers/{taxId}</c>). <c>UpdateAsync</c> and <c>DeleteAsync</c> take the same value.
+    /// </summary>
     public Task<Result<SavedCustomer>> GetAsync(string taxId, CancellationToken ct = default)
         => _http.RequestAsync<SavedCustomer>(HttpMethod.Get, $"/customers/{Uri.EscapeDataString(taxId)}", ct: ct);
 

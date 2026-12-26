@@ -110,7 +110,7 @@ public sealed record FiscalProfileUpsertParams
     public required string TaxRegime { get; init; }
     public bool? SimpleNational { get; init; }
 
-    /// <summary>Only <c>SN</c> is accepted.</summary>
+    /// <summary><c>SN</c> or <c>ISS_MUNICIPAL</c>.</summary>
     public string? SimplesApuracao { get; init; }
 
     public string? SpecialTaxRegime { get; init; }
@@ -168,6 +168,17 @@ public sealed record ServiceTaxProfile
     public string ReviewStatus { get; init; } = string.Empty;
 
     public string CreatedAt { get; init; } = string.Empty;
+
+    public string? PisCofinsCst { get; init; }
+    public ApproximateTaxRates? ApproximateTaxRates { get; init; }
+}
+
+/// <summary>Approximate tax rates (%) of a service (Lei 12.741/2012).</summary>
+public sealed record ApproximateTaxRates
+{
+    public required string Federal { get; init; }
+    public required string Municipal { get; init; }
+    public string? State { get; init; }
 }
 
 /// <summary>Body of <c>POST /v1/companies/{id}/service-tax-profiles</c>.</summary>
@@ -195,6 +206,8 @@ public sealed record ServiceTaxProfileCreateParams
     public WithholdingRates? WithholdingRates { get; init; }
     public string? ClassificationSource { get; init; }
     public string? CatalogVersion { get; init; }
+    public string? PisCofinsCst { get; init; }
+    public ApproximateTaxRates? ApproximateTaxRates { get; init; }
 }
 
 /// <summary>
@@ -222,6 +235,8 @@ public sealed record ServiceTaxProfileUpdateParams
     public WithholdingRates? WithholdingRates { get; init; }
     public string? ClassificationSource { get; init; }
     public Optional<string> CatalogVersion { get; init; }
+    public Optional<string> PisCofinsCst { get; init; }
+    public Optional<ApproximateTaxRates> ApproximateTaxRates { get; init; }
 
     internal System.Text.Json.Nodes.JsonObject ToJson()
     {
@@ -262,6 +277,11 @@ public sealed record ServiceTaxProfileUpdateParams
         Plain("withholdingRates", WithholdingRates);
         Plain("classificationSource", ClassificationSource);
         Tri("catalogVersion", CatalogVersion);
+        Tri("pisCofinsCst", PisCofinsCst);
+        if (ApproximateTaxRates.IsSet)
+        {
+            body["approximateTaxRates"] = System.Text.Json.JsonSerializer.SerializeToNode(ApproximateTaxRates.Value, CorvoJson.Options);
+        }
         return body;
     }
 }
