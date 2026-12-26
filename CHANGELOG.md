@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0
+
+SDK for the API contract 0.7.0 (128 operations, vendored at `spec/`): **workspaces**. Additive: no public method or type was removed, renamed or changed. Publish only once the API with contract 0.7.0 is live.
+
+### Added
+
+- `Workspaces.CreateAsync` (optional idempotency key), `ListAsync`/`IterateAsync` (filter by `externalId`), `GetAsync`, `UpdateAsync` (`MonthlyLimit` unset keeps the limit, `null` removes it) and `UsageAsync`.
+- `Corvo-Workspace` header: `CorvoOptions.WorkspaceId`, `CorvoClient.WithWorkspace(id)` and `CorvoClient.WorkspaceId`. Never sent to `Workspaces`, `Plans` or `Health`.
+- `WebhookEvent` (the body of a delivery, with `WorkspaceId`) and `WebhookDelivery.WorkspaceId`.
+- `QuotaStatus.Shared`, and `QuotaStatus.AvulsoBalance` (in the contract before 0.7.0, missing from the SDK). `Reason` may be `workspace_limit_reached`; `CreditTransaction.Source` may be `shared`.
+- `WorkspaceErrorCodes`.
+
+### Notes
+
+- The API rate limit is now 300 requests per minute per key and workspace, 1200 per key.
+
 ## 0.6.0
 
 SDK for the API contract 0.6.0 (123 operations, vendored at `spec/openapi.json`), which includes what 0.5.0 added. Additive: no public method was removed or changed.

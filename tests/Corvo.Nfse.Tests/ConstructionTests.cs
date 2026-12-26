@@ -82,6 +82,6 @@ public class ConstructionTests
     [Fact]
     public void Version_constant_matches_the_package()
     {
-        Assert.Equal("0.6.0", CorvoClient.Version);
+        Assert.Equal("0.7.0", CorvoClient.Version);
     }
 }

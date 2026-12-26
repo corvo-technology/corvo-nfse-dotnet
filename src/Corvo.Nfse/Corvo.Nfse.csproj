@@ -15,7 +15,7 @@
 
   <PropertyGroup>
     <PackageId>Corvo.Nfse</PackageId>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <Authors>Corvo Technology</Authors>
     <Company>Corvo Technology</Company>
     <Product>Corvo NFS-e SDK</Product>
@@ -26,7 +26,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>corvo;nfse;nfs-e;brazil;invoice;fiscal;e-invoice</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>0.6.0: API contract 0.6.0 (123 operations), additive. Office mode (office certificates, company batch, settings), MEI yearly limit, NF-e marketplaces and intermediary, foreign trade data, customers abroad. See CHANGELOG.md.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.7.0: API contract 0.7.0 (128 operations), additive. Workspaces and the Corvo-Workspace header (client option and WithWorkspace). See CHANGELOG.md.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

@@ -68,7 +68,7 @@ public sealed record CreditTransaction
     /// <summary>Free-form details of the entry.</summary>
     public JsonElement? Metadata { get; init; }
 
-    /// <summary><c>subscription</c>, <c>avulso</c> or <c>bonus</c>.</summary>
+    /// <summary><c>subscription</c>, <c>avulso</c>, <c>bonus</c> or <c>shared</c>.</summary>
     public string? Source { get; init; }
 
     public int? AmountBrlCents { get; init; }
