@@ -3,7 +3,19 @@ namespace Corvo.Nfse;
 /// <summary>A customer saved from earlier invoices (<c>GET /v1/customers</c>).</summary>
 public sealed record SavedCustomer
 {
-    public string TaxId { get; init; } = string.Empty;
+    public string Id { get; init; } = string.Empty;
+
+    /// <summary>CPF or CNPJ; empty for a customer abroad (see <see cref="Foreign"/>).</summary>
+    public string TaxId
+    {
+        get => _taxId;
+        init => _taxId = value ?? string.Empty;
+    }
+
+    private readonly string _taxId = string.Empty;
+
+    /// <summary>Set for a customer outside Brazil.</summary>
+    public SavedForeignCustomer? Foreign { get; init; }
     public string Name { get; init; } = string.Empty;
     public string? Email { get; init; }
 
@@ -19,6 +31,27 @@ public sealed record SavedCustomer
     public string LastUsedAt { get; init; } = string.Empty;
     public string CreatedAt { get; init; } = string.Empty;
     public string UpdatedAt { get; init; } = string.Empty;
+}
+
+/// <summary>The saved data of a customer outside Brazil.</summary>
+public sealed record SavedForeignCustomer
+{
+    /// <summary>ISO 3166-1 alpha-2.</summary>
+    public string Country { get; init; } = string.Empty;
+
+    /// <summary>Tax id in the customer's country (NIF).</summary>
+    public string? TaxId { get; init; }
+
+    /// <summary>One of <see cref="ForeignNoTaxIdReasons"/>.</summary>
+    public string? NoTaxIdReason { get; init; }
+
+    public string PostalCode { get; init; } = string.Empty;
+    public string City { get; init; } = string.Empty;
+    public string Region { get; init; } = string.Empty;
+    public string Street { get; init; } = string.Empty;
+    public string Number { get; init; } = string.Empty;
+    public string District { get; init; } = string.Empty;
+    public string? Complement { get; init; }
 }
 
 /// <summary>The address of a saved customer.</summary>
@@ -97,6 +130,9 @@ public sealed record CnpjProfile
     public bool? Simples { get; init; }
     public string? MunicipalityCode { get; init; }
     public CnpjAddress Address { get; init; } = new();
+
+    /// <summary>Day the company opened (<c>YYYY-MM-DD</c>), or null.</summary>
+    public string? OpeningDate { get; init; }
 
     /// <summary>The main activity (CNAE, 7 digits), or null.</summary>
     public CnaeActivity? Cnae { get; init; }

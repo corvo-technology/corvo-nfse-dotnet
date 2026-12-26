@@ -134,6 +134,17 @@ public sealed record InvoiceCustomerAddress
     public string? Zip { get; init; }
     public string? Country { get; init; }
     public string? MunicipalityCode { get; init; }
+
+    /// <summary>Street number. Required when the ISS is withheld.</summary>
+    public string? Number { get; init; }
+
+    public string? Complement { get; init; }
+
+    /// <summary>Required when the ISS is withheld.</summary>
+    public string? District { get; init; }
+
+    /// <summary>IBGE city code (7 digits). Required when the ISS is withheld.</summary>
+    public string? CityCode { get; init; }
 }
 
 /// <summary>Why a foreign customer has no tax id (<see cref="InvoiceForeignCustomer.NoTaxIdReason"/>).</summary>
@@ -177,6 +188,45 @@ public sealed record InvoiceServiceInput
 
     /// <summary>Optional fiscal classification profile (UUID).</summary>
     public string? ServiceProfileId { get; init; }
+
+    /// <summary>Data of an export of services (<c>comExt</c>).</summary>
+    public ForeignTrade? ForeignTrade { get; init; }
+}
+
+/// <summary>Foreign trade data of a service. The codes are the ones of the NFS-e layout.</summary>
+public sealed record ForeignTrade
+{
+    /// <summary><c>1</c> to <c>5</c> (<c>mdPrestacao</c>).</summary>
+    public required string ServiceMode { get; init; }
+
+    /// <summary><c>0</c> to <c>6</c> (<c>vincPrest</c>).</summary>
+    public required string Relationship { get; init; }
+
+    /// <summary>3 digit Banco Central code, e.g. <c>220</c> (USD).</summary>
+    public required string Currency { get; init; }
+
+    public required decimal AmountInCurrency { get; init; }
+
+    /// <summary><c>01</c> to <c>08</c>.</summary>
+    public required string SupportMechanismProvider { get; init; }
+
+    /// <summary><c>01</c> to <c>26</c>.</summary>
+    public required string SupportMechanismTaker { get; init; }
+
+    /// <summary><c>1</c> no, <c>2</c> import declaration, <c>3</c> export registration.</summary>
+    public required string TemporaryGoodsMovement { get; init; }
+
+    public string? ImportDeclarationNumber { get; init; }
+    public string? ExportRegistrationNumber { get; init; }
+
+    /// <summary><c>0</c> or <c>1</c>.</summary>
+    public string? SendToMdic { get; init; }
+
+    /// <summary>ISO 3166-1 alpha-2.</summary>
+    public string? ResultCountry { get; init; }
+
+    public string? ExchangeContractNumber { get; init; }
+    public string? InvoiceNumber { get; init; }
 }
 
 /// <summary>RTC fiscal classification of a service.</summary>
@@ -432,6 +482,28 @@ public sealed record Invoice
 
     /// <summary><c>taker_rejected</c> or <c>blocked</c>, from the national portal; otherwise null.</summary>
     public string? PortalFlag { get; init; }
+
+    /// <summary>The certificate that signed the note, or null.</summary>
+    public SigningCertificate? Certificate { get; init; }
+
+    /// <summary>Who asked for the note, or null.</summary>
+    public InvoiceRequester? AuthorizedBy { get; init; }
+
+    /// <summary>MEI limit warnings, when there are any.</summary>
+    public IReadOnlyList<MeiLimitWarning>? Warnings { get; init; }
+}
+
+/// <summary>The certificate that signed an invoice.</summary>
+public sealed record SigningCertificate
+{
+    public string Id { get; init; } = string.Empty;
+}
+
+/// <summary>Who asked for an invoice: the kind and a readable name, never an id.</summary>
+public sealed record InvoiceRequester
+{
+    public string Type { get; init; } = string.Empty;
+    public string Label { get; init; } = string.Empty;
 }
 
 /// <summary>Values of <see cref="Invoice.PortalFlag"/>.</summary>
@@ -606,6 +678,9 @@ public sealed record InvoiceServiceSnapshot
 
     /// <summary>RTC fiscal classification (<c>nbsCode</c>, <c>cst</c>, <c>classCode</c>, ...).</summary>
     public IReadOnlyDictionary<string, string>? Fiscal { get; init; }
+
+    /// <summary>The foreign trade data, passed through untouched.</summary>
+    public JsonElement? ForeignTrade { get; init; }
 }
 
 /// <summary>One tax of a pre-emission estimate. Amounts are decimal strings.</summary>

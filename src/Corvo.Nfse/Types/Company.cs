@@ -64,6 +64,12 @@ public sealed record CompanyCreateParams
     public string? SimplesIssRate { get; init; }
 
     public CompanyAddressInput? Address { get; init; }
+
+    /// <summary>DPS series, 1 to 99999; the workspace default when omitted.</summary>
+    public string? DpsSeries { get; init; }
+
+    /// <summary>Day the company opened (<c>YYYY-MM-DD</c>), used by the MEI yearly limit.</summary>
+    public string? OpeningDate { get; init; }
 }
 
 /// <summary>A fiscal company (emitente).</summary>
@@ -108,6 +114,22 @@ public sealed record Company
 
     /// <summary>Registry mismatches found for the company (<c>TAX_REGIME_REGISTRY_MISMATCH</c>, <c>MEI_MUNICIPALITY_MISMATCH</c>).</summary>
     public IReadOnlyList<RegistryWarning>? Warnings { get; init; }
+
+    /// <summary>The certificate the company issues with, or null.</summary>
+    public string? CertificateId { get; init; }
+
+    public string? DpsSeries { get; init; }
+
+    /// <summary>Day the company opened (<c>YYYY-MM-DD</c>), or null.</summary>
+    public string? OpeningDate { get; init; }
+
+    /// <summary>State of the power of attorney in the office mode (<see cref="ProxyStatuses"/>).</summary>
+    public string? ProxyStatus { get; init; }
+
+    public string? ProxyCheckedAt { get; init; }
+
+    /// <summary>A readable text; any CPF or CNPJ in it is hidden.</summary>
+    public string? ProxyLastError { get; init; }
 }
 
 /// <summary>The municipality's adhesion to the national NFS-e system, as reported by the Receita.</summary>
@@ -127,4 +149,198 @@ public sealed record RegistryWarning
     public string Code { get; init; } = string.Empty;
 
     public string Message { get; init; } = string.Empty;
+}
+
+/// <summary>Values of <see cref="Company.ProxyStatus"/> (pass-through strings).</summary>
+public static class ProxyStatuses
+{
+    public const string Unknown = "unknown";
+    public const string Ok = "ok";
+    public const string Problem = "problem";
+}
+
+/// <summary>One company of <c>Companies.CreateBatchAsync</c>.</summary>
+public sealed record CompanyBatchItem
+{
+    /// <summary>CNPJ, punctuation optional.</summary>
+    public required string Cnpj { get; init; }
+
+    /// <summary><see cref="TaxRegimes"/>; taken from the CNPJ registry when omitted.</summary>
+    public string? Regime { get; init; }
+
+    /// <summary>Simples Nacional only: effective total rate (%) of the DAS, e.g. <c>"6.54"</c>.</summary>
+    public string? Aliquota { get; init; }
+}
+
+/// <summary>Body of <c>POST /v1/companies/batch</c> (office mode).</summary>
+public sealed record CompanyBatchCreateParams
+{
+    /// <summary>Up to 100 companies.</summary>
+    public required IReadOnlyList<CompanyBatchItem> Items { get; init; }
+
+    /// <summary>The office certificate every company of the call issues with.</summary>
+    public string? CertificateId { get; init; }
+}
+
+/// <summary>The answer for one row of <c>Companies.CreateBatchAsync</c>.</summary>
+public sealed record CompanyBatchRow
+{
+    public string Cnpj { get; init; } = string.Empty;
+
+    /// <summary><c>created</c>, <c>exists</c> or <c>error</c>.</summary>
+    public string Status { get; init; } = string.Empty;
+
+    public string? CompanyId { get; init; }
+    public string? Code { get; init; }
+    public string? Message { get; init; }
+}
+
+/// <summary>Result of <c>Companies.CreateBatchAsync</c>.</summary>
+public sealed record CompanyBatchResult
+{
+    public int Created { get; init; }
+    public int Exists { get; init; }
+    public int Errors { get; init; }
+    public IReadOnlyList<CompanyBatchRow> Results { get; init; } = Array.Empty<CompanyBatchRow>();
+}
+
+/// <summary>The yearly MEI revenue limit of a company (<c>GET /v1/companies/{id}/mei-limit</c>).</summary>
+public sealed record MeiLimit
+{
+    /// <summary>False when the company is not a MEI: then only <see cref="Year"/> comes with it.</summary>
+    public bool Applicable { get; init; }
+
+    public int Year { get; init; }
+
+    /// <summary>Limit of the year in reais; proportional in the year the company opened.</summary>
+    public decimal? Limit { get; init; }
+
+    /// <summary>20% above the limit.</summary>
+    public decimal? ToleranceLimit { get; init; }
+
+    public MeiRevenue? Revenue { get; init; }
+    public decimal? Remaining { get; init; }
+    public decimal? PercentUsed { get; init; }
+
+    /// <summary><c>ok</c>, <c>near</c>, <c>exceeded</c> or <c>tolerance_exceeded</c>.</summary>
+    public string? Status { get; init; }
+
+    public bool? Proportional { get; init; }
+    public string? OpeningDate { get; init; }
+    public string? Note { get; init; }
+}
+
+/// <summary>The revenue counted against the MEI limit, in reais.</summary>
+public sealed record MeiRevenue
+{
+    /// <summary>Notes issued by Corvo.</summary>
+    public decimal Corvo { get; init; }
+
+    /// <summary>NFS-e issued elsewhere, seen on the national portal.</summary>
+    public decimal Portal { get; init; }
+
+    /// <summary>What you typed in.</summary>
+    public decimal Manual { get; init; }
+
+    public decimal Total { get; init; }
+}
+
+/// <summary>A warning that the MEI limit was passed; it never blocks the note.</summary>
+public sealed record MeiLimitWarning
+{
+    /// <summary><c>MEI_LIMIT_EXCEEDED</c> or <c>MEI_LIMIT_TOLERANCE_EXCEEDED</c>.</summary>
+    public string Code { get; init; } = string.Empty;
+
+    public string Message { get; init; } = string.Empty;
+}
+
+/// <summary>A marketplace a company sells on, used to fill the NF-e <c>intermediary</c>.</summary>
+public sealed record NfeMarketplace
+{
+    public string Id { get; init; } = string.Empty;
+    public string CompanyId { get; init; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>CNPJ of the platform, without punctuation.</summary>
+    public string Cnpj { get; init; } = string.Empty;
+
+    /// <summary>Your store id on the platform (<c>idCadIntTran</c>).</summary>
+    public string StoreId { get; init; } = string.Empty;
+
+    public string CreatedAt { get; init; } = string.Empty;
+}
+
+/// <summary>Body of <c>POST /v1/companies/{companyId}/nfe-marketplaces</c>.</summary>
+public sealed record NfeMarketplaceSaveParams
+{
+    public required string Name { get; init; }
+
+    /// <summary>CNPJ of the platform; punctuation is accepted.</summary>
+    public required string Cnpj { get; init; }
+
+    public required string StoreId { get; init; }
+}
+
+/// <summary>Error codes of the NF-e marketplaces.</summary>
+public static class NfeMarketplaceErrorCodes
+{
+    public const string CnpjInvalid = "ERROR_MARKETPLACE_CNPJ_INVALID";
+    public const string LimitReached = "ERROR_MARKETPLACES_LIMIT";
+    public const string NotFound = "ERROR_MARKETPLACE_NOT_FOUND";
+}
+
+/// <summary>The office mode settings of the workspace (<c>GET /v1/settings</c>).</summary>
+public sealed record OfficeSettings
+{
+    /// <summary>True when companies can issue with a certificate shared by the office.</summary>
+    public bool ProxyMode { get; init; }
+
+    /// <summary>Whether this installation lets the office mode be turned on.</summary>
+    public bool ProxyModeAvailable { get; init; }
+
+    /// <summary>The series new companies start with, as you set it; null is the default of the mode.</summary>
+    public string? DefaultDpsSeries { get; init; }
+
+    public string EffectiveDefaultDpsSeries { get; init; } = string.Empty;
+}
+
+/// <summary>Body of <c>PATCH /v1/settings</c>. Unset fields are kept; a <c>null</c> series goes back to the default.</summary>
+public sealed record OfficeSettingsUpdateParams
+{
+    public bool? ProxyMode { get; init; }
+    public Optional<string> DefaultDpsSeries { get; init; }
+
+    internal System.Text.Json.Nodes.JsonObject ToJson()
+    {
+        var body = new System.Text.Json.Nodes.JsonObject();
+        if (ProxyMode is { } mode)
+        {
+            body["proxyMode"] = mode;
+        }
+
+        if (DefaultDpsSeries.IsSet)
+        {
+            body["defaultDpsSeries"] = DefaultDpsSeries.Value;
+        }
+
+        return body;
+    }
+}
+
+/// <summary>Error codes of the office mode. <see cref="NfseProxyNotAuthorized"/> is a note's <c>LastErrorCode</c>.</summary>
+public static class OfficeErrorCodes
+{
+    public const string ProxyModeUnavailable = "ERROR_PROXY_MODE_UNAVAILABLE";
+    public const string ProxyModeDisabled = "ERROR_PROXY_MODE_DISABLED";
+    public const string ProxyModeInUse = "ERROR_PROXY_MODE_IN_USE";
+    public const string CertificateInUse = "ERROR_CERTIFICATE_IN_USE";
+    public const string CertificateNotInTenant = "ERROR_CERTIFICATE_NOT_IN_TENANT";
+    public const string CertificateNotActive = "ERROR_CERTIFICATE_NOT_ACTIVE";
+    public const string CertificateAlreadyExists = "ERROR_CERTIFICATE_ALREADY_EXISTS";
+    public const string ProxyCertificateNotAllowed = "ERROR_PROXY_CERTIFICATE_NOT_ALLOWED";
+    public const string CertificateDetachNotAllowed = "ERROR_CERTIFICATE_DETACH_NOT_ALLOWED";
+    public const string DpsSeriesLocked = "ERROR_DPS_SERIES_LOCKED";
+    public const string DpsSeriesInvalid = "ERROR_DPS_SERIES_INVALID";
+    public const string BatchTooLarge = "ERROR_BATCH_TOO_LARGE";
+    public const string NfseProxyNotAuthorized = "NFSE_PROXY_NOT_AUTHORIZED";
 }

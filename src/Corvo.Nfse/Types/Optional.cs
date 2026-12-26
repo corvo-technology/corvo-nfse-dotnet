@@ -59,6 +59,12 @@ public sealed record CompanyUpdateParams
 
     public Optional<CompanyAddressInput> Address { get; init; }
 
+    /// <summary>Office mode: the certificate to issue with; an explicit <c>null</c> detaches an office certificate.</summary>
+    public Optional<string> CertificateId { get; init; }
+
+    /// <summary>Day the company opened (<c>YYYY-MM-DD</c>); an explicit <c>null</c> clears it.</summary>
+    public Optional<string> OpeningDate { get; init; }
+
     /// <summary>
     /// Builds the wire body: unset fields are omitted, explicit nulls are preserved, and
     /// the exact server-side field names are used (no re-casing). Returns an empty
@@ -140,6 +146,16 @@ public sealed record CompanyUpdateParams
             Put("address", Address.Value is null
                 ? null
                 : JsonSerializer.SerializeToNode(Address.Value, CorvoJson.Options));
+        }
+
+        if (CertificateId.IsSet)
+        {
+            Put("certificateId", CertificateId.Value);
+        }
+
+        if (OpeningDate.IsSet)
+        {
+            Put("openingDate", OpeningDate.Value);
         }
 
         return body ?? new JsonObject();

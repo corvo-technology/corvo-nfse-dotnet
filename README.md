@@ -8,7 +8,7 @@
 - **Webhook signature check** in constant time.
 - **No package dependencies**: `HttpClient` and `System.Text.Json` come with .NET. Library only, no CLI.
 
-Full API reference: <https://corvo.tech/en/docs>. The OpenAPI contract this SDK follows (0.4.0) is at <https://corvo.tech/openapi.json>.
+Full API reference: <https://corvo.tech/en/docs>. The OpenAPI contract this SDK follows (0.6.0) is at <https://corvo.tech/openapi.json>.
 
 ## Install
 
@@ -150,6 +150,43 @@ var job = await client.Imports.GetAsync(started.Data!.Id);
 await client.Imports.EmitAsync(started.Data.Id, sendEmail: true);
 ```
 
+### Office mode
+
+An accountant's office issues for many companies with one certificate and the power of attorney each company grants. It is off by default: the installation has to offer it and the workspace has to turn it on.
+
+```csharp
+await client.Settings.UpdateAsync(new OfficeSettingsUpdateParams { ProxyMode = true });
+
+var certificate = await client.Certificates.UploadOfficeAsync(
+    await File.ReadAllBytesAsync("escritorio.pfx"), "senha-do-certificado");
+
+var batch = await client.Companies.CreateBatchAsync(new CompanyBatchCreateParams
+{
+    CertificateId = certificate.Data!.Id,
+    Items = [new CompanyBatchItem { Cnpj = "11222333000181", Regime = TaxRegimes.SimplesNacional, Aliquota = "6.54" }],
+});
+foreach (var row in batch.Data!.Results.Where(r => r.Status == "error"))
+    Console.WriteLine($"{row.Cnpj} {row.Code} {row.Message}");
+
+// Companies whose power of attorney has a problem.
+var problems = await client.Companies.ListByProxyStatusAsync(ProxyStatuses.Problem);
+```
+
+At renewal, `ReplaceOfficeAsync` moves every company to the new certificate. Error codes are in `OfficeErrorCodes`.
+
+### MEI yearly limit
+
+```csharp
+var limit = await client.MeiLimit.GetAsync("cmp_..."); // Applicable is false when the company is not a MEI
+await client.MeiLimit.SetManualRevenueAsync("cmp_...", 2026, 1500m); // billed outside Corvo
+```
+
+Issuing past the limit is never blocked: `Warnings` on the answer says so.
+
+### Services exported and customers abroad
+
+Set `Service.ForeignTrade` (`ForeignTrade`) on the invoice. A customer abroad saved in Clientes has an empty `TaxId`; use `SavedCustomer.Id` with `Customers.GetAsync`, `UpdateAsync` and `DeleteAsync`.
+
 ### NF-e and NFC-e
 
 NF-e (goods, model 55) and NFC-e (sale to the consumer, model 65) use the same `/v1/invoices` routes, with `type` `nfe` or `nfce`. They are available in test only for now (live answers `NFE_PRODUCTION_DISABLED`). Corvo does not calculate taxes: you inform the CFOP, NCM and CSOSN of each item.
@@ -211,6 +248,19 @@ await client.Invoices.CorrectAsync(note.Id, "Corrigir o endereco de entrega para
 
 // Look a note up by your own reference (exact match; 404, or 409 EXTERNAL_ID_AMBIGUOUS with Error.Matches: id, type, status, createdAt).
 var byRef = await client.Invoices.GetByExternalIdAsync("ORDER-1001");
+```
+
+A sale through a marketplace names the platform in `Intermediary` (`IndPres` is then 2 unless you set it). The saved ones are in `client.NfeMarketplaces`:
+
+```csharp
+var marketplace = await client.NfeMarketplaces.SaveAsync("cmp_...", new NfeMarketplaceSaveParams
+{
+    Name = "Loja Exemplo", Cnpj = "11222333000181", StoreId = "loja-exemplo",
+});
+var sale = nfe with
+{
+    Intermediary = new NfeIntermediary { Cnpj = marketplace.Data!.Cnpj, Id = marketplace.Data.StoreId },
+};
 ```
 
 An NFC-e is the same with `NfceCreateParams` and `CreateNfceAsync` (the consumer is optional, payments may carry a `Card`, and `Contingency = "offline"` answers the key and QR Code at once). An NFC-e has no correction letter and can be cancelled within 30 minutes of the authorization. Other routes: `ListNfeAsync`/`IterateNfeAsync` (`nfe` or `nfce`), `ListAllAsync` (every type), `NfeEventsAsync`, `DiscardAsync`, `SyncAsync`, `ResubmitAsync` (fix a rejected note), `CreateInutilizationAsync`, `ListInutilizationsAsync` and `NumberGapsAsync`. NF-e webhook events are in `WebhookEvents.Nfe` and `WebhookEvents.Nfce`.
@@ -317,15 +367,15 @@ if (!valid) return Results.BadRequest();
 
 | Namespace | Operations |
 | --- | --- |
-| `client.Companies` | `CreateAsync`, `GetAsync`, `UpdateAsync`, `RemoveAsync`, `ListAsync`, `IterateAsync`, `GetNfeSettingsAsync`, `UpdateNfeSettingsAsync` |
-| `client.Certificates` | `UploadAsync`, `ListAsync`, `RemoveAsync` |
+| `client.Companies` | `CreateAsync`, `GetAsync`, `UpdateAsync`, `RemoveAsync`, `ListAsync`, `IterateAsync`, `ListByProxyStatusAsync`, `IterateByProxyStatusAsync`, `CreateBatchAsync`, `GetNfeSettingsAsync`, `UpdateNfeSettingsAsync` |
+| `client.Certificates` | `UploadAsync`, `ListAsync`, `RemoveAsync`; office: `ListOfficeAsync`, `IterateOfficeAsync`, `UploadOfficeAsync`, `ReplaceOfficeAsync`, `RemoveOfficeAsync` |
 | `client.Invoices` | `CreateAsync`, `CreateBatchAsync`, `CalculateAsync`, `GetAsync`, `ListAsync`, `IterateAsync`, `EventsAsync`, `PdfAsync`, `XmlAsync`, `DownloadUrlAsync`, `SendEmailAsync`, `CancelAsync`, `SubstituteAsync`, `OverviewAsync`, `ReviewAsync`; NF-e and NFC-e: `CreateNfeAsync`, `CreateNfceAsync`, `ValidateAsync`, `GetDocumentAsync`, `GetByExternalIdAsync`, `ListNfeAsync`, `IterateNfeAsync`, `ListAllAsync`, `IterateAllAsync`, `NfeEventsAsync`, `CancelNfeAsync`, `CorrectAsync`, `DiscardAsync`, `SyncAsync`, `ResubmitAsync`, `CreateInutilizationAsync`, `ListInutilizationsAsync`, `NumberGapsAsync` |
 | `client.Customers` | `SearchAsync`, `IterateAsync`, `GetAsync`, `UpdateAsync`, `DeleteAsync` |
 | `client.Cnpj` | `LookupAsync` |
 | `client.ServiceFavorites` | `ListAsync`, `CreateAsync`, `DeleteAsync` |
 | `client.AccountantPackage` | `GetAsync`, `UpdateAsync`, `SendAsync`, `ListSendsAsync` |
 | `client.InvoicePackage` | `SummaryAsync`, `DownloadAsync` |
-| `client.DpsSequence` | `GetAsync`, `SetAsync`, `CheckAsync`, `ConfirmAsync` |
+| `client.DpsSequence` | `GetAsync`, `SetAsync`, `SetSeriesAsync`, `CheckAsync`, `ConfirmAsync` |
 | `client.FiscalProfiles` | `ListAsync`, `UpsertAsync`, `ApproveAsync` |
 | `client.ServiceTaxProfiles` | `ListAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`, `ApproveAsync` |
 | `client.FiscalPortal` | `StatusAsync` |
@@ -338,9 +388,12 @@ if (!valid) return Results.BadRequest();
 | `client.Credits` | `BalanceAsync`, `PlansAsync`, `HistoryAsync`, `IterateHistoryAsync`, `PreviewPurchaseAsync` |
 | `client.Billing` | `PlanAsync`, `UsageAsync` |
 | `client.Plans` | `ListAsync`, `GetAsync` (public prices, no key needed), `QuoteAsync` (not in the contract) |
+| `client.Settings` | `GetAsync`, `UpdateAsync` |
+| `client.MeiLimit` | `GetAsync`, `SetManualRevenueAsync` |
+| `client.NfeMarketplaces` | `ListAsync`, `SaveAsync`, `DeleteAsync` |
 | `client.Health` | `LiveAsync`, `ReadyAsync` |
 
-All 111 operations of the contract are covered (`tests/.../OpenApiCoverageTests.cs` checks it against `spec/openapi.json`). Plans are `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`); there is no overage billing, the balance is the plan notes left plus loose notes bought separately (`Credits.PreviewPurchaseAsync` prices them). A test key cannot reach live webhooks, and webhook URLs on private networks are refused.
+All 123 operations of the contract are covered (`tests/.../OpenApiCoverageTests.cs` checks it against `spec/openapi.json`). Plans are `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`); there is no overage billing, the balance is the plan notes left plus loose notes bought separately (`Credits.PreviewPurchaseAsync` prices them). A test key cannot reach live webhooks, and webhook URLs on private networks are refused.
 
 Changing plans and the billing portal exist only in the dashboard, so they are not in the SDK.
 

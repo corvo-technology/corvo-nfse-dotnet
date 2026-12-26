@@ -4,7 +4,7 @@ using Corvo.Nfse.Transport;
 
 namespace Corvo.Nfse;
 
-/// <summary>Certificates: upload (multipart), list, remove.</summary>
+/// <summary>Certificates of a company (upload, list, remove) and, in the office mode, of the office.</summary>
 public sealed class CertificatesResource
 {
     private readonly HttpTransport _http;
@@ -27,6 +27,69 @@ public sealed class CertificatesResource
         string password,
         string? fileName = null,
         CancellationToken ct = default)
+        => await _http
+            .SendMultipartAsync<Certificate>(
+                $"/companies/{Uri.EscapeDataString(companyId)}/certificates",
+                CertificateForm(file, password, fileName),
+                ct)
+            .ConfigureAwait(false);
+
+    /// <summary>Office mode: lists the office certificates (<c>GET /v1/certificates</c>).</summary>
+    public Task<Result<Paginated<ProxyCertificate>>> ListOfficeAsync(
+        int? limit = null,
+        string? cursor = null,
+        CancellationToken ct = default)
+        => _http.ListAsync<ProxyCertificate>(
+            "/certificates",
+            HttpTransport.Query(("limit", limit), ("cursor", cursor)),
+            HttpTransport.MapPlain<ProxyCertificate>(),
+            ct);
+
+    /// <summary>Walks every page of <see cref="ListOfficeAsync"/>; a page failure is yielded as an error result.</summary>
+    public IAsyncEnumerable<Result<ProxyCertificate>> IterateOfficeAsync(
+        int? limit = null,
+        string? cursor = null,
+        CancellationToken ct = default)
+        => _http.IterateAsync<ProxyCertificate>(
+            "/certificates",
+            HttpTransport.Query(("limit", limit), ("cursor", cursor)),
+            HttpTransport.MapPlain<ProxyCertificate>(),
+            ct);
+
+    /// <summary>
+    /// Office mode: uploads the certificate of the accountant (<c>POST /v1/certificates</c>), not tied to a
+    /// company. Point companies to it with <c>Companies.UpdateAsync</c> or <c>Companies.CreateBatchAsync</c>.
+    /// </summary>
+    public Task<Result<ProxyCertificate>> UploadOfficeAsync(
+        byte[] file,
+        string password,
+        string? fileName = null,
+        CancellationToken ct = default)
+        => _http.SendMultipartAsync<ProxyCertificate>("/certificates", CertificateForm(file, password, fileName), ct);
+
+    /// <summary>
+    /// Office mode: replaces an office certificate (<c>POST /v1/certificates/{id}/replace</c>); every company
+    /// using the old one moves to the new one.
+    /// </summary>
+    public Task<Result<ReplacedProxyCertificate>> ReplaceOfficeAsync(
+        string certificateId,
+        byte[] file,
+        string password,
+        string? fileName = null,
+        CancellationToken ct = default)
+        => _http.SendMultipartAsync<ReplacedProxyCertificate>(
+            $"/certificates/{Uri.EscapeDataString(certificateId)}/replace",
+            CertificateForm(file, password, fileName),
+            ct);
+
+    /// <summary>
+    /// Office mode: removes an office certificate (<c>DELETE /v1/certificates/{id}</c>). Fails with
+    /// <see cref="OfficeErrorCodes.CertificateInUse"/> while a company still issues with it.
+    /// </summary>
+    public Task<Result<bool>> RemoveOfficeAsync(string certificateId, CancellationToken ct = default)
+        => _http.RequestAckAsync(HttpMethod.Delete, $"/certificates/{Uri.EscapeDataString(certificateId)}", ct: ct);
+
+    private static MultipartFormDataContent CertificateForm(byte[] file, string password, string? fileName)
     {
         var resolvedName = fileName ?? "certificate.p12";
         var form = new MultipartFormDataContent();
@@ -48,9 +111,7 @@ public sealed class CertificatesResource
             "form-data; name=\"password\"");
         form.Add(passwordContent);
 
-        return await _http
-            .SendMultipartAsync<Certificate>($"/companies/{Uri.EscapeDataString(companyId)}/certificates", form, ct)
-            .ConfigureAwait(false);
+        return form;
     }
 
     /// <summary>

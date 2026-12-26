@@ -255,6 +255,23 @@ public sealed record NfeCreateParams
 
     /// <summary>Scheduling (<c>SCHEDULE</c> / <c>RECURRING</c>); omit to issue now.</summary>
     public NfeOptionsInput? Options { get; init; }
+
+    /// <summary>Presence indicator: <c>1</c>, <c>2</c>, <c>3</c>, <c>4</c>, <c>5</c> or <c>9</c>. Default 1, or 2 with an <see cref="Intermediary"/>.</summary>
+    [JsonPropertyName("indPres")]
+    public int? IndPres { get; init; }
+
+    /// <summary>The marketplace where the sale was made.</summary>
+    public NfeIntermediary? Intermediary { get; init; }
+}
+
+/// <summary>The marketplace of an NF-e sale.</summary>
+public sealed record NfeIntermediary
+{
+    /// <summary>CNPJ of the platform.</summary>
+    public required string Cnpj { get; init; }
+
+    /// <summary>The seller id on the platform (<c>idCadIntTran</c>).</summary>
+    public required string Id { get; init; }
 }
 
 /// <summary>The body of an NFC-e (<c>type: "nfce"</c>). The <c>type</c> is sent for you.</summary>
@@ -303,6 +320,9 @@ public sealed record NfeAccepted
     public string? QrCode { get; init; }
     public string? PdfUrl { get; init; }
     public string? XmlUrl { get; init; }
+
+    /// <summary>MEI limit warnings, when there are any.</summary>
+    public IReadOnlyList<MeiLimitWarning>? Warnings { get; init; }
 }
 
 /// <summary>
@@ -563,6 +583,14 @@ public sealed record InvoiceSummary
 
     public string? IssuedAt { get; init; }
     public string CreatedAt { get; init; } = string.Empty;
+
+    public string? CustomerName { get; init; }
+    public string? Description { get; init; }
+    public int? ItemCount { get; init; }
+    public string? ScheduledFor { get; init; }
+    public string? PortalFlag { get; init; }
+    public string? ErrorCode { get; init; }
+    public string? ErrorMessage { get; init; }
 }
 
 /// <summary>An entry of the history of an NF-e (<c>GET /v1/invoices/{id}/events</c> for an NF-e or NFC-e).</summary>
@@ -599,6 +627,9 @@ public sealed record NfeValidation
 
     /// <summary>The preview XML (without a real signature); only with <c>includeXml</c>.</summary>
     public string? Xml { get; init; }
+
+    /// <summary>MEI limit warnings, when there are any.</summary>
+    public IReadOnlyList<MeiLimitWarning>? Warnings { get; init; }
 }
 
 /// <summary>An item of <see cref="ProductCalculateParams"/>. Same as <see cref="NfeItem"/>, but the code, unit and description are optional.</summary>

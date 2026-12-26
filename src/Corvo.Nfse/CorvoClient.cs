@@ -22,7 +22,7 @@ namespace Corvo.Nfse;
 public sealed class CorvoClient : IDisposable
 {
     /// <summary>The SDK version, the same as the package version.</summary>
-    public const string Version = "0.4.0";
+    public const string Version = "0.6.0";
 
     private readonly HttpTransport _transport;
 
@@ -92,6 +92,15 @@ public sealed class CorvoClient : IDisposable
     /// <summary>Operations received from providers: list pending, get, complete the customer, retry, resolve, ignore.</summary>
     public IntegrationOperationsResource IntegrationOperations { get; }
 
+    /// <summary>Office mode settings of the workspace: get, update.</summary>
+    public SettingsResource Settings { get; }
+
+    /// <summary>The yearly revenue limit of a MEI company: get, setManualRevenue.</summary>
+    public MeiLimitResource MeiLimit { get; }
+
+    /// <summary>Marketplaces of a company (NF-e intermediary): list, save, delete.</summary>
+    public NfeMarketplacesResource NfeMarketplaces { get; }
+
     /// <summary>
     /// Creates a client. Reads <c>CORVO_API_KEY</c>/<c>CORVO_BASE_URL</c> as fallbacks for
     /// unset options; throws <see cref="ArgumentException"/> when misconfigured (missing key,
@@ -138,6 +147,9 @@ public sealed class CorvoClient : IDisposable
         Integrations = new IntegrationsResource(_transport);
         IntegrationConnections = new IntegrationConnectionsResource(_transport);
         IntegrationOperations = new IntegrationOperationsResource(_transport);
+        Settings = new SettingsResource(_transport);
+        MeiLimit = new MeiLimitResource(_transport);
+        NfeMarketplaces = new NfeMarketplacesResource(_transport);
     }
 
     /// <summary>Releases the underlying <see cref="HttpClient"/> (and its handler).</summary>
